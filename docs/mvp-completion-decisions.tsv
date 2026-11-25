@@ -1,0 +1,2 @@
+ts	phase	decision	why	evidence	result
+2026-11-25T00:00:00Z	frame	Audit original requirements before adding features	Existing summaries incorrectly describe pantry and scans as pending	docs/mvp-completion-audit.md	confirmed missing recipe and cooking domain plus account recovery privacy and admin
