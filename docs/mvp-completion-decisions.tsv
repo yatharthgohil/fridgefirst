@@ -1,2 +1,5 @@
 ts	phase	decision	why	evidence	result
 2026-11-25T00:00:00Z	frame	Audit original requirements before adding features	Existing summaries incorrectly describe pantry and scans as pending	docs/mvp-completion-audit.md	confirmed missing recipe and cooking domain plus account recovery privacy and admin
+2026-11-25T21:18:09Z	frame	Correct the initial row timestamp and record baseline	The initial row used a date-only placeholder rather than the observed clock time	79ba202	initial audit occurred before 21:14 UTC; 00:00 is not an observed event time
+2026-11-25T21:18:09Z	baseline	Use explicit TypeScript stripping with installed Node 22.16	Project minimum is Node 22.18 and direct TypeScript imports otherwise fail	.test-baseline.log	159 tests pass; production build and typecheck pass; lint has seven existing image warnings
+2026-11-25T21:18:09Z	references	Use a protected administrator assignment table	Role revocation should be immediate and user metadata must not grant shared writes	tests/references-database.test.mjs	4 database and validation tests pass; independent review pending

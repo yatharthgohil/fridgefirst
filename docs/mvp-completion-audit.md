@@ -36,7 +36,7 @@ At each batch checkpoint, record completed requirements, failed checks, remainin
 - `npm run typecheck` passes.
 - `npm run build` passes.
 - `npm run lint` reports zero errors and seven existing image warnings.
-- The shell runs Node 22.16.0, below the declared 22.18.0 minimum. `npm test` cannot load TypeScript directly on this runtime. The baseline is being rerun with `node --experimental-strip-types --test tests/*.test.mjs`.
+- The shell runs Node 22.16.0, below the declared 22.18.0 minimum. `npm test` cannot load TypeScript directly on this runtime. All 159 baseline tests pass with `node --experimental-strip-types --test tests/*.test.mjs`.
 - The PDF design copy has no extractable text. Requirements were read from the source DOCX XML.
 
 The current `PROJECT_CONTEXT.md` and README contain stale claims that pantry UI integration and storage remain pending. Their feature-status summaries will be reconciled against the final implementation.
