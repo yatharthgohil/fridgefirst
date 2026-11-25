@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { GoogleSignIn } from "@/features/auth/google-sign-in";
+import { EmailForm } from "@/features/auth/email-form";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { getUser } from "@/server/auth/session";
 
@@ -29,6 +30,7 @@ export default async function LoginPage({
           </p>
         )}
         <GoogleSignIn configured={Boolean(getSupabaseConfig())} />
+        <EmailForm mode="login" configured={Boolean(getSupabaseConfig())} />
         <p className="mt-6 text-center text-xs leading-5 text-slate-500">
           New here? Your first sign-in creates your account.
         </p>
