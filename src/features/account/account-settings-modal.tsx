@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Modal, Button, Icon } from "@/components";
 import { StorageLocation } from "@/features/pantry/types";
 import { UserProfile, NotificationSettings } from "./types";
+import { PrivacyControls } from "./privacy-controls";
 
 export interface AccountSettingsModalProps {
   isOpen: boolean;
@@ -88,6 +89,7 @@ export function AccountSettingsModal({
       </header>
 
       <div className="settings-scroll">
+        <PrivacyControls />
         <section className="settings-section account-settings-card">
           <div className="settings-section-heading">
             <span className="settings-section-icon">
@@ -344,15 +346,6 @@ export function AccountSettingsModal({
       </div>
 
       <footer className="settings-footer">
-        <Button
-          variant="ghost"
-          className="danger-link"
-          onClick={() =>
-            onSaveNotice?.("Account deletion requires email confirmation")
-          }
-        >
-          Delete account
-        </Button>
         <div>
           <Button variant="secondary" onClick={onClose}>
             Cancel

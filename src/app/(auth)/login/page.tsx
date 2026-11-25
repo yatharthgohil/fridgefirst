@@ -32,7 +32,7 @@ export default async function LoginPage({
         <GoogleSignIn configured={Boolean(getSupabaseConfig())} />
         <EmailForm mode="login" configured={Boolean(getSupabaseConfig())} />
         <p className="mt-6 text-center text-xs leading-5 text-slate-500">
-          New here? Your first sign-in creates your account.
+          Use Google or create an account with your email.
         </p>
       </section>
     </main>

@@ -49,8 +49,12 @@ export async function recoverPassword(_state: AuthState, form: FormData): Promis
     if (checked.error || checked.data.user?.id !== verified.data.user.id) return { kind: "error", message: "Recovery session could not be verified. Request a new link." };
     const updated = await client.auth.updateUser({ password: parsed.data.password });
     if (updated.error) return { kind: "error", message: "Password update failed. Request a new recovery link and try again." };
-    const signedOut = await client.auth.signOut({ scope: "global" });
-    if (signedOut.error) return { kind: "success", message: "Your password changed, but other sessions could not be signed out. Sign out from your other devices." };
+    try {
+      const signedOut = await client.auth.signOut({ scope: "global" });
+      if (signedOut.error) throw new Error("Session revocation failed");
+    } catch {
+      return { kind: "success", message: "Your password changed, but session revocation could not be confirmed. Sign out from your other devices." };
+    }
     return { kind: "success", message: "Your password changed. Sign in with your new password." };
   } catch { return { kind: "error", message: "Recovery could not be completed. Request a new link and try again." }; }
 }
