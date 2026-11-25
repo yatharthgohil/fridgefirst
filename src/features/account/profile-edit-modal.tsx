@@ -1,49 +1,51 @@
 "use client";
 
 import React, { useState } from "react";
-import { Button, Icon } from "@/components";
+import { Button, Icon, Modal } from "@/components";
 import { UserProfile } from "./types";
+import { updateProfile } from "./profile";
 
 export interface ProfileEditModalProps {
   isOpen: boolean;
   profile: UserProfile;
   onClose: () => void;
-  onSave: (updatedProfile: UserProfile) => void;
+  onSave: (updatedProfile: UserProfile) => void | Promise<void>;
 }
 
-export function ProfileEditModal({
-  isOpen,
+export function ProfileEditModal(props: ProfileEditModalProps) {
+  if (!props.isOpen) return null;
+  return <ProfileEditor {...props} />;
+}
+
+function ProfileEditor({
   profile,
   onClose,
   onSave,
 }: ProfileEditModalProps) {
   const [name, setName] = useState(profile.name);
   const [email, setEmail] = useState(profile.email);
-  const [password, setPassword] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  if (!isOpen) return null;
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSave({
-      name: name.trim(),
-      email: email.trim(),
-      password: password || profile.password,
-    });
-    onClose();
+    setPending(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await updateProfile({ name, email: email.trim() });
+      setNotice(result.notice);
+      await onSave(result.profile);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Profile could not be saved. Try again.");
+    } finally { setPending(false); }
   };
 
   return (
-    <div
-      className="modal-backdrop profile-edit-backdrop"
-      role="presentation"
-      onMouseDown={onClose}
-    >
+    <Modal isOpen onClose={pending ? () => {} : onClose} backdropClassName="profile-edit-backdrop" titleId="profile-edit-title">
       <form
         className="profile-edit-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="profile-edit-title"
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
       >
@@ -60,6 +62,7 @@ export function ProfileEditModal({
             variant="icon"
             onClick={onClose}
             aria-label="Close profile editor"
+            disabled={pending}
           >
             <Icon name="close" />
           </Button>
@@ -86,29 +89,20 @@ export function ProfileEditModal({
               required
             />
           </label>
-          <label>
-            <span>New password</span>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Leave blank to keep current password"
-              autoComplete="new-password"
-              minLength={8}
-            />
-            <small>Use at least 8 characters.</small>
-          </label>
+          <p><a href="/forgot-password">Reset your password by email</a></p>
+          {error && <p role="alert">{error}</p>}
+          {notice && <p role="status">{notice}</p>}
         </div>
 
         <footer className="profile-edit-footer">
-          <Button type="button" variant="secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={pending}>
             Cancel
           </Button>
-          <Button type="submit">
+          <Button type="submit" disabled={pending}>
             <Icon name="check" size={16} /> Save profile
           </Button>
         </footer>
       </form>
-    </div>
+    </Modal>
   );
 }

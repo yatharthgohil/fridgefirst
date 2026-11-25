@@ -3,7 +3,6 @@ import { StorageLocation } from "@/features/pantry/types";
 export interface UserProfile {
   name: string;
   email: string;
-  password?: string;
 }
 
 export interface NotificationSettings {
