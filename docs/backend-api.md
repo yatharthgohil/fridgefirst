@@ -1,10 +1,10 @@
 # Pantry and inventory API
 
-KAN-5 through KAN-8 backend persistence is implemented with versioned SQL migrations, authenticated HTTP routes, shared Zod contracts, and read-time urgency. The dashboard still uses frontend fixtures. Amy and Samia's frontend tasks must connect those views to these endpoints. Photo analysis, recipes, cooking, and the rest of the MVP remain pending.
+KAN-5 through KAN-8 backend persistence is implemented with versioned SQL migrations, authenticated HTTP routes, shared Zod contracts, and read-time urgency. The authenticated dashboard uses these endpoints. Private scan review, recipes, cooking sessions, account controls, and reference administration are also integrated. This reference covers pantry and inventory endpoints. See [the completion audit](mvp-completion-audit.md) for current MVP scope and remaining hosted verification.
 
 ## Authentication and deployment
 
-All six operations reuse the existing Supabase Google cookie session. Every protected request calls `auth.getUser()` before input validation. Signed-out requests return JSON 401 without a redirect. Services use the cookie-scoped publishable-key client and only the public RPCs in [backend-commands.md](backend-commands.md). There is no service-role key, writable owner field, table mutation, or fixture fallback.
+All six operations reuse the Supabase cookie session from email or Google sign-in. Every protected request calls `auth.getUser()` before input validation. Signed-out requests return JSON 401 without a redirect. Pantry and inventory services use the cookie-scoped publishable-key client and only the public RPCs in [backend-commands.md](backend-commands.md). These services accept no writable owner field and have no direct table mutation or fixture fallback. The separate account-deletion service requires a server-only key, as described in [account setup](account-setup.md).
 
 Environment variables are listed in [.env.example](../.env.example). `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` configure the existing client. Google setup remains in [auth-setup.md](auth-setup.md) and [README.md](../README.md). `APP_ORIGIN` is the canonical browser origin, such as `https://fridgefirst.example` or `http://localhost:3000`, without a path. It is server configuration, not a credential.
 

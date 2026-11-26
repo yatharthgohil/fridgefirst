@@ -1,5 +1,7 @@
 # Pantry backend delivery
 
+This is the historical November 12, 2026 delivery record. Its fixture, Google-only, migration, and test-count statements describe that delivery. The authenticated frontend and later MVP features are now integrated. The three new reference, account-privacy, and cooking migrations still need hosted application. See [the current completion audit](mvp-completion-audit.md) for implementation status and verification boundaries.
+
 ## Review order
 
 Each branch contains one focused implementation commit relative to the preceding branch. The API PR also records final delivery verification. Review and merge the PRs from the first row downward. No changes were pushed to main. The original authentication and implementation branches remain available as working-history references.
