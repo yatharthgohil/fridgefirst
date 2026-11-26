@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { RecipeCookingFlow } from "@/features/recipes/recipe-cooking-flow";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { MobileNav } from "./MobileNav";
@@ -307,7 +308,7 @@ export function AppShell({
           if (parsed.measurementUnit === "Metric" || parsed.measurementUnit === "US customary") {
             setMeasurementUnit(parsed.measurementUnit);
           }
-          if (parsed.name && typeof parsed.name === "string" && parsed.name.trim()) {
+          if (!authenticatedUserId && parsed.name && typeof parsed.name === "string" && parsed.name.trim()) {
             setUser((prev) => ({ ...prev, name: parsed.name.trim() }));
           }
           if (parsed.equipment || parsed.preferences || parsed.excludedFoods) {
@@ -331,7 +332,7 @@ export function AppShell({
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [storageOwner]);
+  }, [storageOwner, authenticatedUserId]);
 
   // Sync persisted inventory history from the API into activity state
   useEffect(() => {
@@ -755,6 +756,10 @@ export function AppShell({
   };
 
   const handleOpenRecipe = (recipeId: number) => {
+    if (authenticatedUserId) {
+      setActiveNav("Recipes");
+      return;
+    }
     setSelectedRecipeId(recipeId);
   };
 
@@ -908,6 +913,13 @@ export function AppShell({
               }}
             />
           ) : activeNav === "Recipes" ? (
+            authenticatedUserId ? <RecipeCookingFlow
+              key={authenticatedUserId}
+              onInventoryChanged={() => {
+                void handleRetryLoad();
+                setActivityRefresh((value) => value + 1);
+              }}
+            /> :
             <RecipesView
               recipes={suggestedRecipes}
               preferences={preferences}
@@ -927,6 +939,20 @@ export function AppShell({
               onNavigateToItem={handleNavigateToItem}
               onEditItem={(item) => setEditingItem(item)}
               onNotice={flashNotice}
+              recipePanel={authenticatedUserId ? (
+                <article className="recipe-card">
+                  <div className="recipe-image" style={{ minHeight: 240, backgroundSize: "cover", backgroundPosition: "center", backgroundImage: 'url("https://images.unsplash.com/photo-1623428188474-b1d532c5e560?auto=format&fit=crop&w=1000&q=85")' }} role="img" aria-label="A colorful bowl for meal inspiration">
+                    <span className="match-pill suggestion-pill"><Icon name="sparkle" size={14} /> A little pantry inspiration</span>
+                  </div>
+                  <div className="recipe-content">
+                    <div className="recipe-kicker">GOOD FOOD STARTS HERE</div>
+                    <h3>Your pantry.<br />Your next great meal.</h3>
+                    <p className="recipe-description">Turn what you have into a simple salad, a comforting rice bowl, or vegetable pasta. We&apos;ll match the quantities and help you use what needs attention first.</p>
+                    <div className="recipe-meta"><span><Icon name="recipes" size={17} /> Made for your ingredients</span></div>
+                    <button type="button" className="button button-primary start-button" onClick={() => setActiveNav("Recipes")}>Find my next meal <Icon name="arrow" size={18} /></button>
+                  </div>
+                </article>
+              ) : undefined}
               renderExpiration={renderExpiration}
               activityPanel={
                 <RecentActivityPanel

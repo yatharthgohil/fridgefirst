@@ -17,6 +17,7 @@ export interface OverviewViewProps {
   activityPanel?: React.ReactNode;
   /** Slot replacing the default expiry badge in the item list. */
   renderExpiration?: (item: PantryItem) => React.ReactNode;
+  recipePanel?: React.ReactNode;
 }
 
 export function OverviewView({
@@ -30,6 +31,7 @@ export function OverviewView({
   onNotice,
   activityPanel,
   renderExpiration,
+  recipePanel,
 }: OverviewViewProps) {
   const [filter, setFilter] = useState("All");
 
@@ -113,7 +115,7 @@ export function OverviewView({
           <div className="section-heading">
             <div>
               <span className="eyebrow">{items.length > 0 ? "COOK NEXT" : "FEATURED"}</span>
-              <h2>{items.length > 0 ? "Tonight’s best match" : "Tonight’s suggestion"}</h2>
+              <h2>{recipePanel ? "A good meal starts here" : items.length > 0 ? "Tonight’s best match" : "Tonight’s suggestion"}</h2>
             </div>
             <Button
               variant="ghost"
@@ -124,7 +126,7 @@ export function OverviewView({
             </Button>
           </div>
 
-          <article className="recipe-card">
+          {recipePanel ?? <article className="recipe-card">
             <div className="recipe-image">
               <img
                 src="https://images.unsplash.com/photo-1623428188474-b1d532c5e560?auto=format&fit=crop&w=1000&q=85"
@@ -191,7 +193,7 @@ export function OverviewView({
                 Start cooking <Icon name="arrow" size={18} />
               </Button>
             </div>
-          </article>
+          </article>}
 
           <div className="section-heading pantry-heading">
             <div>

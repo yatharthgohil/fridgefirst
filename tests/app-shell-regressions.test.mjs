@@ -45,6 +45,13 @@ function find(tree, type) {
   return null;
 }
 
+test("verified Auth display name wins over stale browser profile cache", async () => {
+  const h = shellHarness();
+  h.data.set("ff_settings_alice-id", JSON.stringify({ name: "Old cached name" }));
+  h.render(); await h.settle();
+  assert.equal(find(h.render(), "Sidebar").props.user.name, "Alice");
+});
+
 async function pantryHarness() {
   const h = shellHarness();
   h.render(); await h.settle();
