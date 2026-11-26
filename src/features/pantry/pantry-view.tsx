@@ -163,7 +163,7 @@ export function PantryView({
             <Icon name="recipes" />
           </span>
           <div>
-            <strong>{items.length === 0 ? 0 : (recipesCount ?? 6)}</strong>
+            <strong aria-label={recipesCount === undefined ? "Open recipes to load saved suggestions" : undefined}>{items.length === 0 ? 0 : (recipesCount ?? "...")}</strong>
             <span>{items.length === 0 ? "Matching recipes" : "Recipes available"}</span>
           </div>
         </article>

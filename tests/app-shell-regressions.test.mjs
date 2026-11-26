@@ -25,7 +25,7 @@ function shellHarness() {
   const types = compile("src/features/pantry/types.ts", () => undefined);
   const core = compile("src/features/pantry/inventory-core.ts", () => types);
   const pantry = { ...core, initialPantryItems: [], initialActivityEvents: [], expirationFixtureItems: [], withFixtureExpiration: x => x, contractToUiItem: x => ({ ...x, quantity: String(x.quantity), location: x.storageLocation }), PantryApiError: class extends Error {}, DEFAULT_PANTRY_FILTERS: {}, usePantryFilters: items => ({ filters: {}, visibleItems: items, setFilters() {}, clear() {} }) };
-  const names = ["PantryView", "OverviewView", "ActivityView", "PantryFormModal", "PantryDeleteModal", "RecentActivityPanel", "InventoryAdjustControls", "PantryFilterBar", "PantryNoMatches", "Sidebar", "Topbar", "MobileNav", "Icon", "RecipesView", "RecipeDetailModal", "RecipePreferencesModal", "AccountSettingsModal", "ProfileEditModal", "OnboardingWizard", "DeductionsModal", "ScanFlow"];
+  const names = ["PantryView", "OverviewView", "ActivityView", "PantryFormModal", "PantryDeleteModal", "RecentActivityPanel", "InventoryAdjustControls", "PantryFilterBar", "PantryNoMatches", "Sidebar", "Topbar", "MobileNav", "Icon", "RecipesView", "RecipeDetailModal", "RecipePreferencesModal", "AccountSettingsModal", "ProfileEditModal", "OnboardingWizard", "DeductionsModal", "ScanFlow", "RecipeCookingFlow"];
   const components = Object.fromEntries(names.map(name => [name, name]));
   const require = path => path === "@/features/pantry/rescued-totals" ? { loadRescuedTotals: async () => ({ monthlyKg: 0, lifetimeKg: 0 }) } : path === "react" ? react : path === "next/navigation" ? { useRouter: () => ({ push() {} }) } : path === "@/features/pantry" ? { ...components, ...pantry } : { ...components, suggestedRecipes: [], defaultRecipePreferences: {} };
   const { AppShell, mergeActivityEvents } = compile("src/components/AppShell.tsx", require);
@@ -110,4 +110,13 @@ test("a failed note save preserves the draft and committed row", async () => {
   assert.equal(view.props.notes.one, "unsaved draft");
   assert.equal(view.props.items[0].notes, "old");
   assert.equal(view.props.items[0].version, 1);
+});
+
+test("authenticated recipe counts come from loaded saved recipes instead of fixture cards", async () => {
+  const h = shellHarness();
+  h.render(); await h.settle();
+  assert.equal(find(h.render(), "Sidebar").props.recipesCount, undefined);
+  find(h.render(), "Sidebar").props.onNavigate("Recipes");
+  find(h.render(), "RecipeCookingFlow").props.onRecipeCountChange(3);
+  assert.equal(find(h.render(), "Sidebar").props.recipesCount, 3);
 });

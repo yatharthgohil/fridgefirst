@@ -51,9 +51,11 @@ const minutes = (seconds: number) =>
 
 export function RecipeCookingFlow({
   onInventoryChanged,
+  onRecipeCountChange,
   api: injectedApi,
 }: {
   onInventoryChanged: () => void;
+  onRecipeCountChange?: (count: number) => void;
   api?: CookingApi;
 }) {
   const [api] = useState(() => injectedApi ?? createHttpCookingApi());
@@ -102,6 +104,10 @@ export function RecipeCookingFlow({
       cancelled = true;
     };
   }, [api]);
+
+  useEffect(() => {
+    if (!loading && !error) onRecipeCountChange?.(recipes.length);
+  }, [loading, error, recipes.length, onRecipeCountChange]);
 
   async function run(action: () => Promise<void>) {
     if (lock.current) return;

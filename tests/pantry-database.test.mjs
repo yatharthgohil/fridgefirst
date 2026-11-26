@@ -30,11 +30,14 @@ await withPostgres(async ({ sql }) => {
       `insert into public.pantry_items(user_id,name,quantity,unit,storage_location,added_on,expiration_mode,expiration_reason) values ('${alice}','food',1,'item','Fridge','2026-11-12','unknown','no_match')`,
       `insert into public.inventory_transactions(user_id,item_name,operation) values ('${alice}','food','edit')`,
       `update public.inventory_transactions set item_name='x'`, `delete from public.inventory_transactions`,
-      `update public.shelf_life_references set active=false`,
       `select * from private.inventory_request_receipts`,
       `select private.resolve_expiration('x','Fridge','2026-11-12','{"kind":"estimate"}')`,
       `set local role pantry_writer`, `set local role pantry_executor`,
     ]) await assert.rejects(sql(as('authenticated', alice, statement)), /42501/, statement);
+    assert.equal(last(await sql(as('authenticated', alice,
+      'with changed as (update public.shelf_life_references set active=false returning *) select count(*) from changed'))), '0');
+    assert.equal(last(await sql(as('authenticated', alice,
+      `select active from public.shelf_life_references where reference_id='${reference}'`))), 't');
     await assert.rejects(sql(as('anon', '', 'select * from public.pantry_items')), /42501/);
   });
 

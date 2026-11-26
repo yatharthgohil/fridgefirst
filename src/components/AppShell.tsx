@@ -77,7 +77,6 @@ import {
   type OnboardingData,
 } from "@/features/account";
 
-// Fixture stand-in for items loaded from the API with expiration metadata attached.
 const initialItems: PantryItem[] = [...initialPantryItems, ...expirationFixtureItems].map((item) =>
   withFixtureExpiration(item)
 );
@@ -127,12 +126,10 @@ export function AppShell({
 }: AppShellProps) {
   const storageOwner = authenticatedUserId ?? "fixture";
   const currentMonth = `${new Date().getFullYear()}-${new Date().getMonth()}`;
-  // Navigation & search state
   const router = useRouter();
   const [activeNav, setActiveNav] = useState("Overview");
   const [query, setQuery] = useState("");
 
-  // Core data states
   const [items, setItems] = useState<PantryItem[]>(() => {
     if (initialPantryItems !== undefined && initialPantryItems !== null) {
       return initialPantryItems;
@@ -154,7 +151,6 @@ export function AppShell({
   const [monthlyGoalKg, setMonthlyGoalKg] = useState<number>(5.0);
   const [measurementUnit, setMeasurementUnit] = useState<"Metric" | "US customary">("Metric");
 
-  // Loading, error, and session states
   const [loadError, setLoadError] = useState<string | null>(initialPantryError ?? null);
   const [isLoading, setIsLoading] = useState<boolean>(
     () => initialPantryItems === undefined && Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL)
@@ -163,7 +159,6 @@ export function AppShell({
     return Boolean(initialPantryError && initialPantryError.toLowerCase().includes("session"));
   });
 
-  // Modal open states
   const [addOpen, setAddOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
 
@@ -171,6 +166,7 @@ export function AppShell({
   const [pendingRemoval, setPendingRemoval] = useState<PantryItem | null>(null);
 
   const [selectedRecipeId, setSelectedRecipeId] = useState<number | null>(null);
+  const [liveRecipeCount, setLiveRecipeCount] = useState<number | undefined>(undefined);
   const [showDeductions, setShowDeductions] = useState(false);
   const [deductions, setDeductions] = useState<PantryDeduction[]>([]);
 
@@ -191,7 +187,6 @@ export function AppShell({
         ? !localStorage.getItem(`ff_onboarded_${storageOwner}`)
         : false));
 
-  // Pantry CRUD API: uses HTTP endpoints when connected to Supabase, in-memory fixtures otherwise.
   const [pantryApi] = useState<PantryApi>(() => {
     if (injectedPantryApi) return injectedPantryApi;
     return typeof window !== "undefined" && Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL)
@@ -199,7 +194,6 @@ export function AppShell({
       : createFixturePantryApi({ items: initialPantryItems ?? initialItems });
   });
 
-  // Inventory API for consume/discard + history. Uses HTTP endpoints when connected to Supabase.
   const [inventoryApi] = useState<InventoryApi>(() => {
     if (injectedInventoryApi) return injectedInventoryApi;
     return typeof window !== "undefined" && Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL)
@@ -209,7 +203,6 @@ export function AppShell({
   const [activityRefresh, setActivityRefresh] = useState(0);
   const [rescuedTotals, setRescuedTotals] = useState<RescuedTotals | null>(null);
 
-  // Retry / reload action for request failures or expired sessions
   const handleRetryLoad = async () => {
     setIsLoading(true);
     setLoadError(null);
@@ -232,7 +225,6 @@ export function AppShell({
     }
   };
 
-  // When live database is connected and items weren't preloaded by SSR, load real items from GET /api/pantry
   useEffect(() => {
     if (initialPantryItems !== undefined) return;
     let cancelled = false;
@@ -267,7 +259,6 @@ export function AppShell({
     };
   }, [pantryApi, initialPantryItems]);
 
-  // Fixture only: mirror mock add/edit/delete into inventory history and pantry store.
   useEffect(() => {
     if ("syncItems" in inventoryApi) {
       (inventoryApi as unknown as { syncItems: (items: ReturnType<typeof toFixtureItem>[]) => void }).syncItems(
@@ -279,7 +270,6 @@ export function AppShell({
     }
   }, [inventoryApi, pantryApi, items]);
 
-  // Toast notice
   const [notice, setNotice] = useState<string | null>(null);
 
   const flashNotice = (msg: string) => {
@@ -292,7 +282,6 @@ export function AppShell({
     return () => clearTimeout(timer);
   }, [notice]);
 
-  // Restore client-stored preferences, goal, onboarded status, and activity after hydration
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       setIsMounted(true);
@@ -328,13 +317,11 @@ export function AppShell({
           }
         }
       } catch {
-        // Ignore corrupt JSON in localStorage
       }
     });
     return () => cancelAnimationFrame(frame);
   }, [storageOwner, authenticatedUserId]);
 
-  // Sync persisted inventory history from the API into activity state
   useEffect(() => {
     if (!isMounted) return;
     let cancelled = false;
@@ -349,7 +336,6 @@ export function AppShell({
         });
       })
       .catch(() => {
-        // Fallback to local activity on network error
       });
     return () => {
       cancelled = true;
@@ -370,7 +356,6 @@ export function AppShell({
     return () => controller.abort();
   }, [authenticatedUserId, activityRefresh, currentMonth]);
 
-  // Persist local activity events to storage on change
   useEffect(() => {
     if (!isMounted) return;
     const ownerId = storageOwner;
@@ -423,13 +408,10 @@ export function AppShell({
     setForceShowOnboarding(false);
   };
 
-  // Selected recipe object
   const selectedRecipe = suggestedRecipes.find((r) => r.id === selectedRecipeId) || null;
 
-  // Pantry list filters/sort (kept here so they persist across navigation).
   const pantryFilters = usePantryFilters(items);
 
-  // Search & filter synchronization
   const handleSearchChange = (newQuery: string) => {
     setQuery(newQuery);
     pantryFilters.setFilters((prev) => ({ ...prev, query: newQuery }));
@@ -468,12 +450,9 @@ export function AppShell({
     <ExpirationStatus item={item} info={getExpirationInfo(item)} onEditItem={setEditingItem} />
   );
 
-  // Handlers
   const handleInventoryAdjusted = (result: InventoryAdjustmentResponse) => {
-    // Server-confirmed quantity is authoritative.
     const isDepleted = result.item.quantity <= 0;
     if (isDepleted) {
-      // If the item was consumed or discarded completely, remove it from the active pantry list.
       setItems((curr) => curr.filter((item) => String(item.id) !== result.item.id));
       setNotes((prev) => {
         const copy = { ...prev };
@@ -481,7 +460,6 @@ export function AppShell({
         return copy;
       });
     } else {
-      // Otherwise update displayed quantity and synchronize version with the server
       setItems((curr) =>
         curr.map((item) => {
           if (String(item.id) !== result.item.id) return item;
@@ -797,7 +775,6 @@ export function AppShell({
   };
 
   const cookedMealsCount = activity.filter((e) => e.type === "cooked").length;
-  // Food waste saved is accurately calculated from consumed items and cooked meals
   const monthlySavedKg = useMemo(() => {
     if (authenticatedUserId) return rescuedTotals?.monthlyKg ?? 0;
     const now = new Date();
@@ -837,7 +814,7 @@ export function AppShell({
         activeNav={activeNav}
         onNavigate={setActiveNav}
         pantryCount={items.length}
-        recipesCount={suggestedRecipes.length}
+        recipesCount={authenticatedUserId ? liveRecipeCount : suggestedRecipes.length}
         monthlySavedKg={monthlySavedKg}
         monthlyGoalKg={monthlyGoalKg}
         mealsSavedCount={cookedMealsCount}
@@ -871,7 +848,7 @@ export function AppShell({
               items={items}
               searchQuery={query}
               onSearchChange={handleSearchChange}
-              recipesCount={suggestedRecipes.length}
+              recipesCount={authenticatedUserId ? liveRecipeCount : suggestedRecipes.length}
               isLoading={isLoading}
               loadError={loadError}
               isUnauthorized={isUnauthorized}
@@ -915,6 +892,7 @@ export function AppShell({
           ) : activeNav === "Recipes" ? (
             authenticatedUserId ? <RecipeCookingFlow
               key={authenticatedUserId}
+              onRecipeCountChange={setLiveRecipeCount}
               onInventoryChanged={() => {
                 void handleRetryLoad();
                 setActivityRefresh((value) => value + 1);
@@ -968,7 +946,6 @@ export function AppShell({
 
       <MobileNav activeNav={activeNav} onNavigate={setActiveNav} />
 
-      {/* Modals */}
       {uploadOpen && <ScanFlow
         key={authenticatedUserId ?? "signed-out"}
         ownerId={authenticatedUserId}

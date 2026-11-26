@@ -25,7 +25,7 @@ export function Sidebar({
   activeNav,
   onNavigate,
   pantryCount = 12,
-  recipesCount = 6,
+  recipesCount,
   user = { name: "Alex Johnson", email: "alex@example.com" },
   monthlySavedKg = 0,
   monthlyGoalKg = 5.0,
