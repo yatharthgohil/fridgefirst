@@ -35,7 +35,6 @@ export async function deleteAccount() {
       const removed = await bucket.remove(paths);
       if (removed.error) throw new ApiError({ error: { code: "server", message: "Photo cleanup failed. Your account still exists. Retry deletion to remove remaining data." } });
     }
-    // Reconcile objects from interrupted uploads that no longer have a scan row.
     const folders = [owner];
     while (folders.length) {
       const folder = folders.pop();

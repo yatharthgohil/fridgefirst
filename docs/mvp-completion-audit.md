@@ -64,7 +64,9 @@ Hosted migrations, recovery email templates, the service key for account deletio
 
 The full regression run passed 238 tests with zero failures after replacing an outdated reference-write assertion with checks for zero changed rows and an unchanged reference. The final first-login refinement then passed all 10 focused AppShell and cooking UI checks. The first-login test was first observed failing against mandatory onboarding. Setup is now optional from Settings.
 
-The final production build and TypeScript check pass. ESLint reports zero errors and seven existing image warnings. Browser visual inspection and hosted verification have not run. The independent account and privacy review remains outstanding at this checkpoint.
+The final production build and TypeScript check pass. ESLint reports zero errors and seven existing image warnings. Browser visual inspection and hosted verification have not run. A final focused run passed all 12 account action, privacy, and profile tests.
+
+The independent account and privacy review passed on Sol at medium effort. It found no concrete blocking defect in recovery proof, verified ownership, cleanup ordering, or upload race guards. It read the passing test log without rerunning tests. The earlier unfinished Beam review was canceled. One redundant service comment was removed, and the browser-storage exception explanation was retained. Hosted service boundaries and the unavailable parent transcript remain outside that verdict. No Astra model was used for this continuation.
 
 The independent cooking reviewer reported no additional SQL, policy, or ownership defect. Its UI test finding referred to a saved log from before the test harness correction; the refreshed log confirms both retry and conflict tests pass. The review could compare source, Git, and logs, but no parent transcript file was provided. The earlier cross-family design judge was unavailable. These limits are retained in the decision trail.
 
