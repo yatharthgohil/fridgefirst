@@ -156,7 +156,7 @@ export function buildPlan({
     if (start + 120 <= limit) {
       cleanup.push({
         instruction:
-          "Wash used utensils and wipe the work surface. Keep the food in the fridge.",
+          "Wipe an unused part of the counter. Keep food refrigerated and leave equipment still in use alone.",
         startSeconds: start,
         durationSeconds: 120,
       });

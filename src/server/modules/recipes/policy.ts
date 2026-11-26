@@ -97,7 +97,7 @@ export const foodCatalog: Readonly<Record<FoodId, Food>> = {
       ["dry pasta", "uncooked pasta", "dried pasta"],
       ["g", "kg", "cup"],
     ),
-    allergens: ["wheat"],
+    allergens: ["wheat", "egg"],
   },
   feta: {
     ...plant("Feta", ["feta", "feta cheese"], ["g", "kg", "cup"]),
@@ -371,8 +371,11 @@ export function buildRecipe({
     id,
     schemaVersion: 1,
     title: template.title,
-    description:
-      "A reviewed recipe using explicitly listed ingredients and quantities.",
+    description: draft.template === "chickpea_salad"
+      ? "Cool, crisp vegetables and chickpeas for a fresh, simple meal."
+      : draft.template === "rice_bowl"
+      ? "Warm rice and tender vegetables for an easy, comforting meal."
+      : "Pasta tossed with tender vegetables, made for a relaxed evening.",
     constraints,
     draft,
     ingredients: draft.ingredients.map((row) => ({
