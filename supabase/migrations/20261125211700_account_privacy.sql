@@ -1,5 +1,7 @@
 begin;
 grant pantry_writer, pantry_executor to postgres with set true;
+grant create on schema private to pantry_writer;
+grant create on schema public to pantry_executor;
 
 create table private.account_deletions (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -29,7 +31,7 @@ grant execute on function private.scan_create_command(jsonb) to pantry_executor;
 revoke all on function private.scan_create_before_account_deletion(jsonb) from pantry_executor;
 
 create function private.account_scans_command() returns jsonb
-language sql stable security invoker set search_path='' as $$
+language sql stable security definer set search_path='' as $$
  select jsonb_build_object('scans',coalesce(jsonb_agg(private.scan_json(s) order by s.created_at desc),'[]'))
  from private.scan_sessions s where s.user_id=private.request_user_id();
 $$;
@@ -58,13 +60,15 @@ revoke all on function private.account_prepare_delete_command() from public,anon
 grant execute on function private.account_prepare_delete_command() to pantry_executor;
 
 create function public.account_scans() returns jsonb language sql security definer set search_path='' as $$ select private.account_scans_command(); $$;
-alter function public.account_scans() owner to pantry_writer;
+alter function public.account_scans() owner to pantry_executor;
 revoke all on function public.account_scans() from public,anon;
 grant execute on function public.account_scans() to authenticated;
 create function public.account_prepare_delete() returns jsonb language sql security definer set search_path='' as $$ select private.account_prepare_delete_command(); $$;
-alter function public.account_prepare_delete() owner to pantry_writer;
+alter function public.account_prepare_delete() owner to pantry_executor;
 revoke all on function public.account_prepare_delete() from public,anon;
 grant execute on function public.account_prepare_delete() to authenticated;
 
+revoke create on schema private from pantry_writer;
+revoke create on schema public from pantry_executor;
 revoke pantry_writer,pantry_executor from postgres granted by postgres;
 commit;

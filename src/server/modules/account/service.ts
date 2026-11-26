@@ -6,7 +6,7 @@ import { SCAN_BUCKET } from "@/contracts/scans";
 import { ApiError, rpcResult } from "@/server/api/protocol";
 import { accountScansSchema, ownedStoragePath } from "./contracts";
 
-const unavailable = () => new ApiError({ error: { code: "server", message: "Account deletion is unavailable. The app owner must configure SUPABASE_SERVICE_ROLE_KEY." } }, 503);
+const unavailable = () => new ApiError({ error: { code: "server", message: "Account deletion is temporarily unavailable. Please try again later." } }, 503);
 
 export async function accountScans() {
   const client = await createClient();

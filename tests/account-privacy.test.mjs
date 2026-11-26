@@ -59,7 +59,7 @@ test("missing service key returns explicit unavailable without preparing deletio
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   const response = await DELETE(request({ confirmation: "DELETE MY ACCOUNT" }));
   assert.equal(response.status, 503);
-  assert.match((await response.json()).error.message, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match((await response.json()).error.message, /temporarily unavailable/);
   assert.deepEqual(calls, []);
 });
 test("storage, session revocation, and auth failures stop at their boundary", async () => {
