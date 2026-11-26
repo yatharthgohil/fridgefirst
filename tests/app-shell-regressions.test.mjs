@@ -120,3 +120,11 @@ test("authenticated recipe counts come from loaded saved recipes instead of fixt
   find(h.render(), "RecipeCookingFlow").props.onRecipeCountChange(3);
   assert.equal(find(h.render(), "Sidebar").props.recipesCount, 3);
 });
+
+test("first sign-in opens the pantry directly without a mandatory setup screen", async () => {
+  const h = shellHarness();
+  h.data.delete("ff_onboarded_alice-id");
+  h.render(); await h.settle();
+  assert.ok(find(h.render(), "OverviewView"));
+  assert.equal(find(h.render(), "OnboardingWizard"), null);
+});

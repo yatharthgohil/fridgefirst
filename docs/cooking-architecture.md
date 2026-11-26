@@ -8,7 +8,7 @@ The configured cross-family judges were unavailable. GLM was explicitly rejected
 
 ## Supported initial repertoire
 
-Generation requests an AI selection of reviewed chickpea salad, cooked-rice bowl, or vegetable pasta templates with quantities and explicitly supported ingredients. The server owns ingredient metadata, numbered instructions, attention requirements, equipment, and dependencies. It rejects unsupported foods and incompatible diets or allergies. No model-provided allergy label or arbitrary cooking instruction becomes authoritative.
+Generation uses the reviewed built-in catalog by default, or optional AI selection of chickpea salad, cooked-rice bowl, and vegetable pasta templates. Both supply explicit ingredient quantities. The server owns ingredient metadata, numbered instructions, attention requirements, equipment, and dependencies. It rejects unsupported foods and incompatible diets or allergies. No model-provided allergy label or arbitrary cooking instruction becomes authoritative.
 
 This deliberately limits variety while providing a complete journey. The interface must explain the supported repertoire. Expanding it requires reviewed ingredient and action metadata. It must not silently accept unknown foods, infer package weights, or suggest unrestricted raw-protein cooking.
 

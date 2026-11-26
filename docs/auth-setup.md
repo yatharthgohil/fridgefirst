@@ -1,6 +1,6 @@
 # FridgeFirst authentication setup
 
-The Supabase project **FridgeFirst** (`valnsnmulmzikmpqljfh`, us-east-1) has been created. Its URL and public publishable key are saved in the ignored `.env.local` file for this checkout. No service-role key is used.
+The Supabase project **FridgeFirst** (`valnsnmulmzikmpqljfh`, us-east-1) has been created. Its URL and public publishable key are saved in the ignored `.env.local` file for this checkout. Authentication uses the public key. The separate confirmed account-deletion operation requires a server-only service-role key, as described in [account setup](account-setup.md).
 
 The application code is implemented and the build, lint, type checking, signed-out dashboard redirect, and invalid OAuth callback checks pass. Google OAuth setup is complete, and the user confirmed that Google signup works locally on October 28, 2026.
 

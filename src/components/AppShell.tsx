@@ -175,17 +175,7 @@ export function AppShell({
   const [profileDraft, setProfileDraft] = useState<UserProfile | null>(null);
 
   const [isMounted, setIsMounted] = useState(false);
-  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
   const [forceShowOnboarding, setForceShowOnboarding] = useState(false);
-
-  const showOnboarding =
-    forceShowOnboarding ||
-    (isMounted &&
-      !onboardingDismissed &&
-      Boolean(initialUser?.email) &&
-      (typeof window !== "undefined"
-        ? !localStorage.getItem(`ff_onboarded_${storageOwner}`)
-        : false));
 
   const [pantryApi] = useState<PantryApi>(() => {
     if (injectedPantryApi) return injectedPantryApi;
@@ -396,7 +386,6 @@ export function AppShell({
         excludedFoods: data.excludedFoods,
       })
     );
-    setOnboardingDismissed(true);
     setForceShowOnboarding(false);
     flashNotice(`Welcome to FridgeFirst, ${data.name || "friend"}!`);
   };
@@ -404,7 +393,6 @@ export function AppShell({
   const handleOnboardingCancel = () => {
     const ownerId = storageOwner;
     localStorage.setItem(`ff_onboarded_${ownerId}`, "true");
-    setOnboardingDismissed(true);
     setForceShowOnboarding(false);
   };
 
@@ -798,7 +786,7 @@ export function AppShell({
       ? `${(lifetimeSavedKg * 2.20462).toFixed(1)} lbs`
       : `${lifetimeSavedKg.toFixed(1)} kg`;
 
-  if (showOnboarding) {
+  if (forceShowOnboarding) {
     return (
       <OnboardingWizard
         initialName={user?.name && !user.name.includes("@") ? user.name : ""}
