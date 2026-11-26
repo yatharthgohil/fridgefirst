@@ -1,6 +1,8 @@
 # FridgeFirst
 
-Next.js App Router application using TypeScript, Tailwind CSS, and Supabase Auth. The landing page's sign-in and account creation buttons open Google login. Google sign-in creates an account or logs in an existing user, then redirects to the protected pantry dashboard. Pantry persistence, authenticated CRUD, consume/discard, history, and expiration metadata are implemented in the backend. The dashboard still uses in-memory fixtures pending Amy and Samia's frontend tasks. See [the backend API reference](docs/backend-api.md) for setup and handoff.
+FridgeFirst is a responsive Next.js application with TypeScript, Tailwind CSS, and Supabase. It connects private grocery and receipt scans, confirmed pantry inventory, expiration estimates, constrained recipe suggestions, conservative cooking timelines, and reviewed atomic pantry deductions. Email and Google accounts, password recovery, upload privacy controls, account deletion, and protected shelf-life administration are implemented.
+
+Recipe suggestions use a small reviewed catalog by default. Optional OpenAI generation uses the same validation and ranking. See [the completion audit](docs/mvp-completion-audit.md) for the exact MVP scope and verification limits.
 
 See [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for product scope, architecture, and implementation decisions.
 
@@ -27,7 +29,7 @@ The pages render without environment variables, but Google sign-in is disabled u
 
 See the official [Google provider setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) and [server-side authentication guide](https://supabase.com/docs/guides/auth/server-side/creating-a-client).
 
-Supabase Auth persists accounts and Google identities in its managed `auth.users` and `auth.identities` tables. No separate profile table is needed. Pantry, inventory history, retry receipts, and shelf-life references are defined by the versioned migrations described in [backend-api.md](docs/backend-api.md). Storage buckets remain pending.
+Supabase Auth persists accounts and Google identities in its managed `auth.users` and `auth.identities` tables. No separate profile table is needed. Pantry, inventory history, retry receipts, and shelf-life references are defined by the versioned migrations described in [backend-api.md](docs/backend-api.md). Private grocery and receipt uploads use the owner-restricted `grocery-scans` bucket.
 
 ### Authentication flow and verification
 
@@ -52,8 +54,8 @@ npm start
 
 ### Authentication tests
 
-Use Node.js 22.18 or newer for the tests, which import TypeScript directly. Start the app with `npm run dev` in one terminal, then run `npm test` in another.
-The four HTTP tests check the Google login page, signed-out dashboard protection,
+Use Node.js 22.18 or newer. The test command explicitly enables TypeScript stripping for direct imports. Start the app with `npm run dev` in one terminal, then run `npm test` in another.
+The authentication HTTP tests check the Google login page, signed-out dashboard protection,
 and missing or denied OAuth callbacks. They use no Google account or session cookies. To test another
 running instance, set `TEST_BASE_URL` (default: `http://localhost:3000`).
 The same command also runs the pantry, inventory, expiration, API boundary, and signed-out API tests. Database suites create disposable PostgreSQL 18 clusters using `tests/helpers/postgres.mjs`; set `POSTGRES_BIN` if the binaries are outside `C:/Program Files/PostgreSQL/18/bin`. Hosted migrations and role-based SQL smoke checks passed; live Google sessions and signed-in HTTP behavior remain unverified. See [delivery verification](docs/backend-delivery.md#hosted-database-verification).
@@ -84,3 +86,11 @@ Keep domain logic outside route handlers. Mark privileged server modules with `i
 The application is intended for Vercel, with Supabase providing the data platform. No Express server or separate frontend/backend projects are needed. External project/provider setup is required as described above; deployment is not configured in this repository.
 
 Grocery-photo and receipt recognition setup and the hosted smoke-test checklist are in [docs/scans-setup.md](docs/scans-setup.md).
+
+## MVP setup
+
+Apply all versioned migrations before using the live dashboard. Configure Email and Google Auth and the recovery email template in [account setup](docs/account-setup.md). Account deletion requires the server-only `SUPABASE_SERVICE_ROLE_KEY`.
+
+[Recipe and cooking setup](docs/cooking-setup.md) describes the default catalog, optional `RECIPE_MODEL`, and a concrete pantry-to-cooking presentation flow. [Reference administration](docs/reference-administration.md) describes trusted administrator provisioning and `/admin/references`.
+
+Hosted migration application, real email and OAuth delivery, provider availability, and disposable-account deletion remain external verification. Local tests do not establish production latency or browser compatibility.

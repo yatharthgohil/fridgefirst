@@ -39,4 +39,23 @@ At each batch checkpoint, record completed requirements, failed checks, remainin
 - The shell runs Node 22.16.0, below the declared 22.18.0 minimum. `npm test` cannot load TypeScript directly on this runtime. All 159 baseline tests pass with `node --experimental-strip-types --test tests/*.test.mjs`.
 - The PDF design copy has no extractable text. Requirements were read from the source DOCX XML.
 
-The current `PROJECT_CONTEXT.md` and README contain stale claims that pantry UI integration and storage remain pending. Their feature-status summaries will be reconciled against the final implementation.
+The baseline `PROJECT_CONTEXT.md` and README contained stale claims that pantry UI integration and storage remained pending. Their current summaries have been reconciled against the implementation.
+
+## Completion scope after the MVP clarification
+
+The user requested presentation-focused tradeoffs while keeping the interface polished. Recipe variety is limited to reviewed chickpea salads, rice bowls, and vegetable pasta. The built-in catalog works without model credentials. Configured AI drafts remain optional and pass the same constraints, matching, and scheduling rules. This is a recorded simplification of the original AI-driven generation plan.
+
+Timers, per-step progress, nutrition claims, notification delivery, broad ingredient coverage, and cross-device preference synchronization are deferred. The nonfunctional notification and default-storage controls were removed. Ownership, allergy filtering, current pantry quantities, explicit confirmation, and atomic deductions remain enforced.
+
+| Requirement group | Current implementation | Verification boundary |
+| --- | --- | --- |
+| FR1 | Email and Google accounts, password recovery, cookie sessions, logout | Local action, callback, and signed-out HTTP checks; hosted email and OAuth still need configuration checks |
+| FR2 through FR6 | Existing private scan review, persisted pantry operations, sourced expiration and overrides | Existing behavior and database suites retained |
+| FR7 and FR8 | Exact servings, time, diet, allergies, exclusions, equipment, quantity matching, weighted ranking | Pure policy tests plus catalog and real route-to-SQL journey |
+| FR9 and FR10 | Server-rendered numbered instructions, deterministic attention and equipment scheduling, cleanup inside refrigerated waits | DAG and pairwise interval tests across varied plans |
+| FR11 | Persistent sessions, fresh deduction reviews, edited actual amounts, atomic completion and durable replay | Disposable PostgreSQL rollback, concurrency, ownership, stale stock, replay, and route-to-SQL journey |
+| FR12 | Live pantry, urgency, history, and a route to the live recipe journey | Existing AppShell regressions and live client tests; authenticated overview no longer claims a fixed pantry match |
+| FR13 | Protected sourced reference CRUD, deactivation, restoration, and optimistic concurrency | Database role tests and independent scoped review |
+| NFR4 | Owned upload history and deletion plus explicitly confirmed account cleanup | Local owner, cascade, and failure-boundary tests; hosted Storage and Auth cleanup still need a disposable-account check |
+
+Hosted migrations, recovery email templates, the service key for account deletion, real provider responses, cross-browser checks, and production latency remain deployment or external verification. They are not claimed complete by local tests.
