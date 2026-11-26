@@ -52,10 +52,20 @@ Timers, per-step progress, nutrition claims, notification delivery, broad ingred
 | FR1 | Email and Google accounts, password recovery, cookie sessions, logout | Local action, callback, and signed-out HTTP checks; hosted email and OAuth still need configuration checks |
 | FR2 through FR6 | Existing private scan review, persisted pantry operations, sourced expiration and overrides | Existing behavior and database suites retained |
 | FR7 and FR8 | Exact servings, time, diet, allergies, exclusions, equipment, quantity matching, weighted ranking | Pure policy tests plus catalog and real route-to-SQL journey |
-| FR9 and FR10 | Server-rendered numbered instructions, deterministic attention and equipment scheduling, cleanup inside refrigerated waits | DAG and pairwise interval tests across varied plans |
+| FR9 and FR10 | Server-authored numbered instructions, deterministic attention and equipment scheduling, cleanup inside refrigerated waits | DAG and pairwise interval tests across varied plans |
 | FR11 | Persistent sessions, fresh deduction reviews, edited actual amounts, atomic completion and durable replay | Disposable PostgreSQL rollback, concurrency, ownership, stale stock, replay, and route-to-SQL journey |
 | FR12 | Live pantry, urgency, history, and a route to the live recipe journey | Existing AppShell regressions and live client tests; authenticated overview no longer claims a fixed pantry match |
 | FR13 | Protected sourced reference CRUD, deactivation, restoration, and optimistic concurrency | Database role tests and independent scoped review |
 | NFR4 | Owned upload history and deletion plus explicitly confirmed account cleanup | Local owner, cascade, and failure-boundary tests; hosted Storage and Auth cleanup still need a disposable-account check |
 
 Hosted migrations, recovery email templates, the service key for account deletion, real provider responses, cross-browser checks, and production latency remain deployment or external verification. They are not claimed complete by local tests.
+
+## Final local verification
+
+The full regression run passed 238 tests with zero failures after replacing an outdated reference-write assertion with checks for zero changed rows and an unchanged reference. The final first-login refinement then passed all 10 focused AppShell and cooking UI checks. The first-login test was first observed failing against mandatory onboarding. Setup is now optional from Settings.
+
+The final production build and TypeScript check pass. ESLint reports zero errors and seven existing image warnings. Browser visual inspection and hosted verification have not run. The independent account and privacy review remains outstanding at this checkpoint.
+
+The independent cooking reviewer reported no additional SQL, policy, or ownership defect. Its UI test finding referred to a saved log from before the test harness correction; the refreshed log confirms both retry and conflict tests pass. The review could compare source, Git, and logs, but no parent transcript file was provided. The earlier cross-family design judge was unavailable. These limits are retained in the decision trail.
+
+Before presenting a hosted environment, apply the three new reference, account-privacy, and cooking migrations. Configure Email Auth and the recovery template. Configure the server-only deletion key if account deletion is part of the demonstration. Recipe suggestions work from the catalog without AI credentials. A concrete two-item demonstration is documented in [cooking setup](cooking-setup.md).
