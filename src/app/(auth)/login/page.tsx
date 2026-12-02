@@ -17,7 +17,7 @@ export default async function LoginPage({
   const { error } = await searchParams;
 
   return (
-    <AuthFrame title="Welcome to FridgeFirst" description="Your pantry, your possibilities. Sign in and make something good.">
+    <AuthFrame title="Cook what you have." description="Sign in to access your pantry, rescue expiring groceries, and build smarter meals.">
         {error && (
           <p role="alert" className="mb-5 text-sm leading-6 text-red-700">
             Sign-in wasn’t completed. Please try again with Google.

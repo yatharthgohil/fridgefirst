@@ -349,9 +349,10 @@ h1 { margin: 6px 0 5px; font-family: "Fraunces", serif; font-size: clamp(30px, 3
 .welcome-nav { width: min(1180px, calc(100% - 48px)); height: 78px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 5; }
 .welcome-nav > div { display: flex; align-items: center; gap: 5px; }
 .welcome-nav > div .button { font-size: 11px; }
-.welcome-brand { padding: 0; color: var(--ink); font-family: "Fraunces", serif; font-size: 20px; }
-.welcome-brand:hover { color: var(--green); }
-.welcome-brand .brand-logo { width: 42px; height: 42px; margin-right: -1px; }
+.welcome-brand { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none; padding: 0; color: var(--green); font-family: "Fraunces", serif; font-size: 20px; }
+.welcome-brand:hover { color: var(--green-dark); }
+.welcome-brand .brand-logo { width: 39px; height: 39px; flex: 0 0 auto; display: block; object-fit: contain; }
+.welcome-brand strong { color: var(--green); }
 .welcome-brand > span:last-child strong { color: var(--green); }
 .landing-main { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
 .landing-hero { min-height: 610px; display: grid; grid-template-columns: minmax(0, .9fr) minmax(430px, 1.1fr); gap: 65px; align-items: center; padding: 48px 0 75px; }
