@@ -70,4 +70,28 @@ The independent account and privacy review passed on Sol at medium effort. It fo
 
 The independent cooking reviewer reported no additional SQL, policy, or ownership defect. Its UI test finding referred to a saved log from before the test harness correction; the refreshed log confirms both retry and conflict tests pass. The review could compare source, Git, and logs, but no parent transcript file was provided. The earlier cross-family design judge was unavailable. These limits are retained in the decision trail.
 
-Before presenting a hosted environment, apply the three new reference, account-privacy, and cooking migrations. Configure Email Auth and the recovery template. Configure the server-only deletion key if account deletion is part of the demonstration. Recipe suggestions work from the catalog without AI credentials. A concrete two-item demonstration is documented in [cooking setup](cooking-setup.md).
+The hosted migration check below supersedes the earlier pending-migration notes. The user confirmed that Google login works and excluded password recovery setup from this deployment. Account deletion still requires the server-only deletion key. Recipe suggestions work from the catalog without AI credentials. A concrete two-item demonstration is documented in [cooking setup](cooking-setup.md).
+
+## Hosted migration verification on December 1, 2026
+
+The Supabase MCP applied the three missing repository migrations to FridgeFirst (`valnsnmulmzikmpqljfh`). The pantry and scan migrations were already present.
+
+- `20261125211442_reference_administration.sql`
+- `20261125211700_account_privacy.sql`
+- `20261125212257_cooking_persistence.sql`
+
+Hosted migration history now matches all ten repository filenames. MCP assigned execution-time versions first, which were reconciled to the repository versions without rerunning the migrations.
+
+The [hosted SQL smoke test](hosted-mvp-smoke.sql) passed through the `authenticated` database role with transaction-local user claims. It verified recipe persistence, cooking reviews, confirmed deductions, replay without a second deduction, cross-account ownership, scan history, account-deletion upload guards and cascades, and reference administrator writes. Generated users and all test data were rolled back. Existing data counts remained 13 pantry items, 47 inventory transactions, four shelf-life references, and zero scans.
+
+All application tables have RLS enabled. The eight new public RPCs deny anonymous execution and use the restricted `pantry_executor` owner. Private tables remain inaccessible to client roles. Temporary schema creation and role-switch privileges were removed, and the `grocery-scans` bucket remains private. No real administrator assignment was added.
+
+Supabase's security, performance, and health checks completed. The remaining warnings concern [intentional authenticated SECURITY DEFINER RPCs](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) and [disabled leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection). Auth settings were unchanged.
+
+This verifies hosted SQL behavior, not the browser or signed-in HTTP journey. Real recognition, Storage uploads, Auth account deletion, and production deployment remain separate checks.
+
+## Live recognition check on December 1, 2026
+
+The local server started at `http://localhost:3000` with the saved `gpt-5.4-mini` configuration. An older inherited `OPENAI_API_KEY` initially overrode `.env.local` and caused a 401 response. Clearing that inherited variable for the server process resolved the failure. Global environment settings were unchanged.
+
+Two live OpenAI requests passed through the application's `createVisionAnalyzer` and output validation. A synthetic receipt returned three bananas and 200 g of spinach while excluding dish soap, tax, and totals. A synthetic grocery illustration returned two tomatoes and one banana. These fixtures verify provider integration, not recognition accuracy on real photographs. `GET /api/health` returned HTTP 200 with `{"status":"ok"}`. The preview browser had no signed-in session, and browser automation timed out, so signed-in upload, review, and confirmation remain unverified. No pantry items were added by these recognition checks.
