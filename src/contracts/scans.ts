@@ -4,11 +4,13 @@ import {
   pantryCreateRequestSchema,
   persistedPantryItemSchema,
   versionSchema,
+  aiExpirationSuggestionSchema,
 } from "./pantry";
 
 export const SCAN_BUCKET = "grocery-scans";
 export const MAX_SCAN_IMAGES = 1;
 export const MAX_SCAN_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_SCAN_IMAGE_PIXELS = 64_000_000;
 export const MAX_SCAN_ITEMS = 50;
 export const scanKindSchema = z.enum(["grocery_photo", "receipt"]);
 export const scanImageTypeSchema = z.enum([
@@ -50,7 +52,10 @@ const scanSuggestionSchema = visionItemSchema.extend({
 export const visionOutputSchema = z.strictObject({
   items: z.array(scanSuggestionSchema).max(MAX_SCAN_ITEMS),
 });
-export const scanProposalSchema = scanSuggestionSchema.extend({ id: z.uuid() });
+export const scanProposalSchema = scanSuggestionSchema.extend({
+  id: z.uuid(),
+  expirationEstimate: aiExpirationSuggestionSchema.optional(),
+});
 const scanBaseSchema = z.strictObject({
   id: z.uuid(),
   kind: scanKindSchema,

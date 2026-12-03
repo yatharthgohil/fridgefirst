@@ -45,6 +45,13 @@ test('authenticated pantry to recipe to confirmed cooking runs through real rout
     process.env.RECIPE_SOURCE = 'catalog';
     process.env.APP_ORIGIN = 'http://localhost:3000';
     try {
+      const constraints = { servings: 2, maxMinutes: 30, diets: ['vegan'], allergies: ['milk', 'egg'], excludedFoods: [], equipment: ['knife', 'board', 'bowl', 'fridge', 'pot', 'pan', 'stovetop', 'microwave'] };
+      const empty = await recipeRoute.POST(new Request('http://localhost:3000/api/recipes', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId: randomUUID(), constraints }),
+      }));
+      assert.equal(empty.status, 201, await empty.clone().text());
+      assert.deepEqual(await empty.json(), { recipes: [] });
       const today = new Date().toISOString().slice(0, 10);
       for (const [name, quantity] of [['Cooked chickpeas', 600], ['Spinach', 400]]) {
         const response = await pantryRoute.POST(new Request('http://localhost:3000/api/pantry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, quantity, unit: 'g', storageLocation: 'Fridge', addedOn: today, expiration: { kind: 'unknown' } }) }));
@@ -66,9 +73,9 @@ test('authenticated pantry to recipe to confirmed cooking runs through real rout
       const api = createHttpCookingApi({ fetchImpl });
       assert.equal((await api.list()).recipes.length, 0);
       const requestId = randomUUID();
-      const constraints = { servings: 2, maxMinutes: 30, diets: ['vegan'], allergies: ['milk', 'egg'], excludedFoods: [], equipment: ['knife', 'board', 'bowl', 'fridge', 'pot', 'pan', 'stovetop', 'microwave'] };
       const generated = await api.generate(requestId, constraints);
-      assert.ok(generated.recipes.length > 0);
+      assert.equal(generated.recipes.length, 1);
+      assert.ok(generated.recipes.every((recipe) => recipe.matches.every((match) => match.missingAmount === 0)));
       assert.deepEqual(await api.generate(requestId, constraints), generated);
       const selected = generated.recipes.find((recipe) => recipe.draft.template === 'chickpea_salad');
       assert.ok(selected);
@@ -93,6 +100,16 @@ test('authenticated pantry to recipe to confirmed cooking runs through real rout
       assert.equal((await api.confirm(cooking.id, intent)).replayed, true);
       assert.deepEqual((await state.client.rpc('pantry_list')).data.items, after);
       assert.equal((await api.session(cooking.id)).session.status, 'completed');
+      const chickpeas = after.find((item) => item.name === 'Cooked chickpeas');
+      const updated = await state.client.rpc('pantry_update', {
+        p_item_id: chickpeas.id,
+        p_request: { expectedVersion: chickpeas.version, changes: { quantity: 0 } },
+      });
+      assert.ok(updated.data.item, JSON.stringify(updated.data));
+      assert.deepEqual((await api.list()).recipes, []);
+      assert.deepEqual((await api.generate(requestId, constraints)).recipes, []);
+      const savedDetail = (await api.recipe(selected.id)).recipe;
+      assert.ok(savedDetail.matches.some((match) => match.missingAmount > 0));
     } finally {
       if (previousSource === undefined) delete process.env.RECIPE_SOURCE; else process.env.RECIPE_SOURCE = previousSource;
       if (previousOrigin === undefined) delete process.env.APP_ORIGIN; else process.env.APP_ORIGIN = previousOrigin;

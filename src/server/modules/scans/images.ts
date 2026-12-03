@@ -1,17 +1,22 @@
 import sharp from "sharp";
-import { MAX_SCAN_IMAGE_BYTES, scanImageTypeSchema } from "@/contracts/scans";
+import {
+  MAX_SCAN_IMAGE_BYTES,
+  MAX_SCAN_IMAGE_PIXELS,
+  scanImageTypeSchema,
+} from "@/contracts/scans";
+import { ScanRecognitionError } from "./errors";
 
 export async function prepareScanImage(
   bytes: Uint8Array,
   declaredType: string,
 ): Promise<{ dataUrl: string }> {
-  const contentType = scanImageTypeSchema.parse(declaredType);
-  if (bytes.byteLength === 0 || bytes.byteLength > MAX_SCAN_IMAGE_BYTES) {
-    throw new Error("Each image must be between one byte and 5 MiB.");
-  }
   try {
+    const contentType = scanImageTypeSchema.parse(declaredType);
+    if (bytes.byteLength === 0 || bytes.byteLength > MAX_SCAN_IMAGE_BYTES) {
+      throw new ScanRecognitionError("invalid_image");
+    }
     const image = sharp(Buffer.from(bytes), {
-      limitInputPixels: 16000000,
+      limitInputPixels: MAX_SCAN_IMAGE_PIXELS,
       failOn: "warning",
     });
     const metadata = await image.metadata();
@@ -33,8 +38,6 @@ export async function prepareScanImage(
       dataUrl: `data:image/jpeg;base64,${normalized.toString("base64")}`,
     };
   } catch {
-    throw new Error(
-      "Use a valid, still JPEG, PNG, or WebP image of at most 16 megapixels.",
-    );
+    throw new ScanRecognitionError("invalid_image");
   }
 }

@@ -1,5 +1,7 @@
 # MVP completion audit
 
+Recipe generation changed on December 3, 2026. The catalog-default and three-template limits recorded below are historical. See [current recipe setup](recipes-setup.md) for pantry-based generated dishes and estimated macros.
+
 This audit compares commit `5b90e6556f379e565b90c7281f8a795c646a0c17` with the original `../FridgeFirst_Design_Doc.docx` functional requirements and current team decisions in `PROJECT_CONTEXT.md`.
 
 ## Required behavior

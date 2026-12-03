@@ -1,0 +1,17 @@
+.package-quantity-editor {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.package-quantity-editor summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.package-quantity-editor fieldset { display: grid; gap: 8px; border: 0; padding: 0; margin: 12px 0; min-width: 0; }
+.package-quantity-editor p { margin: 8px 0; overflow-wrap: anywhere; }
+.package-quantity-editor input, .package-quantity-editor select {
+  width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--white); color: var(--ink); font: inherit; font-size: 16px;
+}
+.package-quantity-editor :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.package-quantity-editor fieldset:disabled { opacity: .65; }
+.package-quantity-editor [role="alert"] { color: #923428; }

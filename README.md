@@ -2,7 +2,7 @@
 
 FridgeFirst is a responsive Next.js application with TypeScript, Tailwind CSS, and Supabase. It connects private grocery and receipt scans, confirmed pantry inventory, expiration estimates, constrained recipe suggestions, conservative cooking timelines, and reviewed atomic pantry deductions. Email and Google accounts, password recovery, upload privacy controls, account deletion, and protected shelf-life administration are implemented.
 
-Recipe suggestions use a small reviewed catalog by default. Optional OpenAI generation uses the same validation and ranking. See [the completion audit](docs/mvp-completion-audit.md) for the exact MVP scope and verification limits.
+Recipe generation creates recognizable dishes from available pantry ingredients, with cooking plans and estimated macros per serving. Configure an OpenAI key and recipe or scan model. See [recipe setup](docs/recipes-setup.md) for configuration and estimate limits.
 
 See [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for product scope, architecture, and implementation decisions.
 
@@ -91,6 +91,6 @@ Grocery-photo and receipt recognition setup and the hosted smoke-test checklist 
 
 Apply all versioned migrations before using the live dashboard. Configure Email and Google Auth and the recovery email template in [account setup](docs/account-setup.md). Account deletion requires the server-only `SUPABASE_SERVICE_ROLE_KEY`.
 
-[Recipe and cooking setup](docs/cooking-setup.md) describes the default catalog, optional `RECIPE_MODEL`, and a concrete pantry-to-cooking presentation flow. [Reference administration](docs/reference-administration.md) describes trusted administrator provisioning and `/admin/references`.
+[Recipe and cooking setup](docs/cooking-setup.md) describes AI configuration, saved plans, and the pantry-to-cooking flow. [Reference administration](docs/reference-administration.md) describes trusted administrator provisioning and `/admin/references`.
 
 Hosted migration application, real email and OAuth delivery, provider availability, and disposable-account deletion remain external verification. Local tests do not establish production latency or browser compatibility.

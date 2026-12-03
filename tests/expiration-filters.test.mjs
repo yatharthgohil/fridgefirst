@@ -109,7 +109,7 @@ test("upcoming dates show the backend label plus the date source", () => {
 test("estimate explanations show provenance and the source link", () => {
   const { lines, source } = display.explainExpiration(results.later, info.later.urgency);
   assert.match(lines[0], /about 10 days for yogurt stored in the fridge/);
-  assert.match(lines[1], /Unopened, refrigerated/);
+  assert.doesNotMatch(lines.join(" "), /Assumes:|Unopened, refrigerated/);
   assert.deepEqual(source, { name: "Demo source", url: "https://example.com/source" });
   assert.match(display.explainExpiration(results.pastOverride, info.pastOverride.urgency).lines[0], /You set this date/);
 });

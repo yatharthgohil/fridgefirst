@@ -5,6 +5,9 @@ import "./helpers/register-ts-paths.mjs";
 const { prepareScanImage } = await import(
   "../src/server/modules/scans/images.ts"
 );
+const { ScanRecognitionError } = await import(
+  "../src/server/modules/scans/errors.ts"
+);
 const { createVisionAnalyzer } = await import(
   "../src/server/modules/scans/vision-client.ts"
 );
@@ -51,28 +54,63 @@ test("image preparation decodes each supported format and strips metadata", asyn
   }
 });
 
-test("image preparation rejects corrupt, mislabeled, oversized and high-pixel images", async () => {
-  await assert.rejects(prepareScanImage(new Uint8Array(), "image/png"));
+test("image preparation accepts a 46.8 megapixel JPEG under 5 MiB and bounds its output", async () => {
+  const bytes = await sharp({
+    create: { width: 7618, height: 6144, channels: 3, background: "white" },
+  }).jpeg().toBuffer();
+  assert.ok(bytes.byteLength < 5 * 1024 * 1024);
+  const { dataUrl } = await prepareScanImage(bytes, "image/jpeg");
+  const metadata = await sharp(Buffer.from(dataUrl.split(",")[1], "base64")).metadata();
+  assert.equal(metadata.format, "jpeg");
+  assert.equal(metadata.width, 2048);
+  assert.ok(metadata.height <= 2048);
+  assert.equal(metadata.exif, undefined);
+});
+
+test("image preparation accepts the exact 64 megapixel boundary", async () => {
+  const bytes = await sharp({
+    create: { width: 8000, height: 8000, channels: 3, background: "white" },
+  }).jpeg().toBuffer();
+  assert.ok(bytes.byteLength < 5 * 1024 * 1024);
+  const { dataUrl } = await prepareScanImage(bytes, "image/jpeg");
+  const metadata = await sharp(Buffer.from(dataUrl.split(",")[1], "base64")).metadata();
+  assert.equal(metadata.width, 2048);
+  assert.equal(metadata.height, 2048);
+});
+
+test("image preparation rejects corrupt, mislabeled, oversized and high-pixel images safely", async () => {
+  const invalidImage = (error) => {
+    assert.ok(error instanceof ScanRecognitionError);
+    assert.equal(error.code, "invalid_image");
+    assert.match(error.message, /5 MiB/);
+    assert.match(error.message, /64 megapixels/);
+    assert.doesNotMatch(error.message, /sharp|Vips|Input buffer|ZodError/);
+    return true;
+  };
+  await assert.rejects(prepareScanImage(new Uint8Array(), "image/png"), invalidImage);
   await assert.rejects(
     prepareScanImage(Buffer.from("not an image"), "image/png"),
+    invalidImage,
   );
   await assert.rejects(
     prepareScanImage(Buffer.alloc(5 * 1024 * 1024 + 1), "image/jpeg"),
+    invalidImage,
   );
   const png = await sharp({
     create: { width: 10, height: 10, channels: 3, background: "red" },
   })
     .png()
     .toBuffer();
-  await assert.rejects(prepareScanImage(png, "image/jpeg"));
-  await assert.rejects(prepareScanImage(png, "image/heic"));
+  await assert.rejects(prepareScanImage(png, "image/jpeg"), invalidImage);
+  await assert.rejects(prepareScanImage(png, "image/heic"), invalidImage);
   const giant = await sharp({
-    create: { width: 4100, height: 4100, channels: 3, background: "white" },
+    create: { width: 8001, height: 8000, channels: 3, background: "white" },
   })
     .png()
     .toBuffer();
-  await assert.rejects(prepareScanImage(giant, "image/png"));
-  await assert.rejects(prepareScanImage(png.subarray(0, 40), "image/png"));
+  assert.ok(giant.byteLength < 5 * 1024 * 1024);
+  await assert.rejects(prepareScanImage(giant, "image/png"), invalidImage);
+  await assert.rejects(prepareScanImage(png.subarray(0, 40), "image/png"), invalidImage);
 });
 
 test("provider sends bounded structured image extraction without retaining the response", async () => {
@@ -145,4 +183,20 @@ test("provider timeout aborts the request without an automatic paid retry", asyn
   });
   await assert.rejects(analyze([image], "grocery_photo"), /timed out/);
   assert.equal(calls, 1);
+});
+
+test("rejected provider credentials explain the configuration problem without exposing diagnostics", async () => {
+  const analyze = createVisionAnalyzer({
+    apiKey: "test-key",
+    model: "test-model",
+    fetchImpl: async () => Response.json(
+      { error: { code: "invalid_api_key", message: "private provider diagnostic" } },
+      { status: 401 },
+    ),
+  });
+  await assert.rejects(analyze([image], "receipt"), (error) => {
+    assert.match(error.message, /credentials were rejected/i);
+    assert.doesNotMatch(error.message, /private provider diagnostic|test-key/);
+    return true;
+  });
 });

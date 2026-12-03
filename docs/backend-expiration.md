@@ -8,7 +8,7 @@ Every pantry item carries exactly one expiration result, and the shared contract
 
 | Kind | Meaning | Date |
 | --- | --- | --- |
-| `estimate` | Derived from a shelf-life reference | The reference date |
+| `estimate` | Derived from a shelf-life reference or an AI shelf-life estimate | The estimated date |
 | `override` | Set by the user | The user's date |
 | `unknown` | No date could be resolved | `null` |
 
@@ -21,6 +21,10 @@ Matching is exact. The database normalizes whitespace and case on the food label
 Two consequences follow. A generic label such as `Chicken` does not match `Raw chicken pieces`, because the reference states a preparation state the label does not. A `Freezer` copy of `Raw chicken pieces` does not match either, because the seeded references describe refrigeration only.
 
 The seeded references and their derivation rules are described in [supabase/seed/README.md](../supabase/seed/README.md). The FoodSafety.gov cold food storage chart is the primary source, and the migration `supabase/migrations/20261112211901_expiration_references.sql` is the single maintained list of reference values.
+
+Scan recognition also runs one small text-only OpenAI request for the batch of identified foods. It sends food names and storage locations, without the receipt image or personal details. `EXPIRATION_MODEL` defaults to `gpt-5.4-nano`. A validated whole-day interval is saved with each scan proposal and reused during confirmation; confirming or retrying a save does not call the model again.
+
+An exact active reference takes precedence. Otherwise, confirmation uses the proposal's AI interval when the reviewed food name and storage still match. Dates count from the reviewed `addedOn` date. AI provenance stores the food, storage, interval, and model separately from reference provenance. The interface labels both as estimates and lets users override or clear them. Unidentifiable foods and foods without a meaningful interval can remain unknown. A failed estimate request does not discard successfully recognized groceries.
 
 ## Urgency
 
@@ -56,6 +60,8 @@ One expiration kind is authoritative at a time, and each kind has a defined life
 ## Recalculation
 
 An estimate is recomputed when the inputs that produced it change: the food label, the storage location, or the basis date. The basis date is `addedOn`, which the seed treats as the acquisition or preparation date. The database resolver in `private.resolve_expiration` recomputes the date from that basis date plus the reference interval, never from the date of the edit, so a renamed item keeps the age it had when it was added.
+
+For a saved AI estimate, changing only `addedOn` reuses its stored interval. Changing the food or storage does not reuse an interval generated for a different food or storage location.
 
 A week-old item renamed to a food with a different interval gets the new interval measured from its original basis date, not from today.
 

@@ -16,6 +16,8 @@ import { ApiError, rpcResult } from "@/server/api/protocol";
 import { inventoryErrorResponseSchema } from "@/contracts/inventory";
 import { prepareScanImage } from "./images";
 import { analyzeGroceryImages, assertScanProviderConfigured } from "./vision";
+import { ScanRecognitionError } from "./errors";
+import { estimateGroceryExpirations } from "@/server/modules/expiration/provider";
 
 const claimSchema = z.strictObject({
   scan: scanSchema,
@@ -86,15 +88,25 @@ export async function analyzeScan(scanId: string) {
     );
     if (output.items.some((item) => item.imageIndex >= scan.images.length))
       throw new Error("Invalid image reference");
+    const estimates = await estimateGroceryExpirations(output.items);
     completion = {
-      p_proposals: output.items.map((item) => ({ ...item, id: randomUUID() })),
+      p_proposals: output.items.map((item, index) => ({
+        ...item, id: randomUUID(),
+        ...(estimates[index] ? { expirationEstimate: estimates[index] } : {}),
+      })),
       p_message: null,
     };
-  } catch {
+  } catch (error) {
+    console.error("Scan analysis failed", {
+      scanId,
+      code: error instanceof ScanRecognitionError ? error.code : "scan_processing",
+    });
     completion = {
       p_proposals: null,
       p_message:
-        "We could not recognize this photo. Check the image and try again, or add items manually.",
+        error instanceof ScanRecognitionError
+          ? error.message
+          : "We could not recognize this photo. Check the image and try again, or add items manually.",
     };
   }
   const finished = await client.rpc("scan_finish", {

@@ -8,14 +8,14 @@ The migration preserves `pantry_writer` and `pantry_executor`, their `NOBYPASSRL
 
 The services require the policy worker's implementations at these paths.
 
-- `src/server/modules/recipes/provider.ts` exports server-only `generateDrafts({ constraints, pantry })`, returning `RecipeDraft[]`. Without `RECIPE_MODEL`, it uses the reviewed built-in catalog. Set `RECIPE_SOURCE=catalog` to keep that mode explicitly. Set `RECIPE_MODEL` and `OPENAI_API_KEY` to enable OpenAI Responses generation, or set `RECIPE_SOURCE=ai` to require it. Provider failures never silently switch to catalog results.
+- `src/server/modules/recipes/provider.ts` exports server-only `generateDrafts({ constraints, pantry, asOfDate })`, returning `RecipeDraft[]`. AI generation is the default and uses `RECIPE_MODEL`, then `SCAN_VISION_MODEL`, with `OPENAI_API_KEY`. Set `RECIPE_SOURCE=catalog` only to opt into the legacy catalog. Missing configuration and provider failures never silently switch to catalog results. See [recipe setup](recipes-setup.md) for generated dishes and estimated nutrition.
 - `src/server/modules/recipes/policy.ts` exports `buildRecipe({ draft, constraints, id, createdAt })`, `projectRecipe({ document, pantry, asOfDate })`, and `buildDeductionReview({ sessionId, reviewId, recipe, pantry, asOfDate })`.
 - `buildRecipe` returns `RecipeDocument`. `projectRecipe` returns `RankedRecipe`. `buildDeductionReview` returns `DeductionReview`. These types come from `src/contracts/cooking.ts`.
 - Pantry arguments are the `items` returned by `listPantry()`. The same call supplies `asOfDate`.
 
-Reads rebuild recipe instructions from the validated draft and constraints. Persisted model instructions or directly submitted RPC documents never become authoritative instructions. The policy enforces the supported repertoire, allergy rules, and dietary constraints during every rebuild. The catalog and optional model share this policy.
+Reads rebuild plans from validated drafts and constraints. Generated drafts preserve their dish name, ingredient snapshots, instructions, and estimated macros. The server validates task references, equipment, time, and ingredient classifications. Known food classifications override model claims; unknown classifications remain model estimates. Suggestions require complete pantry coverage before saving and when loaded. Saved details still report shortages after stock changes.
 
-For a presentation, add `Cooked chickpeas` at 600 g and `Spinach` at 400 g through manual pantry entry. Select two servings, at least 15 minutes, and knife, board, bowl, and fridge equipment. The chickpea salad shows complete coverage, a refrigerated wait overlapping preparation, an optional cleanup prompt, and a real deduction review. Confirm the actual amounts to update the persisted pantry. The two names intentionally distinguish cooked ready-to-eat chickpeas from raw dried legumes. Recipes currently match exact unit tokens, so grams do not match a bag or can.
+For a deterministic catalog demonstration, set `RECIPE_SOURCE=catalog`, add `Cooked chickpeas` at 600 g and `Spinach` at 400 g, and select two servings, at least 15 minutes, and knife, board, bowl, and fridge equipment. The chickpea salad demonstrates coverage, refrigerated waiting, and deduction review. Default AI generation can instead use arbitrary pantry foods, including native bag or can amounts. Units remain exact throughout matching and deduction; estimated package weights affect nutrition assumptions only.
 
 ## Connect the interface
 

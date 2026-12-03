@@ -16,7 +16,8 @@ const session = { id: randomUUID(), recipe: document, startedAt: '2026-11-25T00:
 const itemId = randomUUID();
 const review = { id: randomUUID(), sessionId: session.id, lines: [{ item: { id: itemId, name: 'Tomato', quantity: 300, unit: 'g', version: 1 }, suggestedAmount: 200 }], missing: [] };
 
-function harness({ failFirstConfirmation = false, conflict = false } = {}) {
+function harness({ failFirstConfirmation = false, conflict = false, sourceRecipe = recipe } = {}) {
+  const sourceSession = {...session, recipe: sourceRecipe};
   const values = [], effects = [];
   let cursor = 0, jobs = [];
   const calls = { confirmations: [], starts: 0, reviews: 0, refreshed: 0 };
@@ -26,9 +27,9 @@ function harness({ failFirstConfirmation = false, conflict = false } = {}) {
     useEffect(fn, deps) { const n = cursor++; if (!effects[n] || deps.some((dep, i) => dep !== effects[n][i])) jobs.push(fn); effects[n] = deps; },
   };
   const api = {
-    list: async () => ({ recipes: [recipe] }), sessions: async () => ({ sessions: [] }),
-    recipe: async () => ({ recipe }), generate: async () => ({ recipes: [recipe] }),
-    start: async () => { calls.starts++; return { session, replayed: false }; },
+    list: async () => ({ recipes: [sourceRecipe] }), sessions: async () => ({ sessions: [] }),
+    recipe: async () => ({ recipe: sourceRecipe }), generate: async () => ({ recipes: [sourceRecipe] }),
+    start: async () => { calls.starts++; return { session: sourceSession, replayed: false }; },
     review: async () => { calls.reviews++; return { review: { ...review, id: calls.reviews === 1 ? review.id : '00000000-0000-4000-8000-000000000099' } }; },
     confirm: async (_id, intent) => {
       calls.confirmations.push(intent);
@@ -39,7 +40,7 @@ function harness({ failFirstConfirmation = false, conflict = false } = {}) {
   };
   const require = (path) => {
     if (path === 'react') return react;
-    if (path === 'react/jsx-runtime') return { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
+    if (path === 'react/jsx-runtime') return { jsx: (type, props) => typeof type === 'function' ? type(props) : ({ type, props }), jsxs: (type, props) => typeof type === 'function' ? type(props) : ({ type, props }) };
     if (path.endsWith('/Button')) return { Button: 'button' };
     if (path.endsWith('/Icon')) return { Icon: 'icon' };
     if (path === '@/contracts/cooking') return contracts;
@@ -110,4 +111,24 @@ test('stock conflict requires a new review before a changed confirmation', async
   assert.notEqual(h.calls.confirmations[0].reviewId, h.calls.confirmations[1].reviewId);
   assert.notEqual(h.calls.confirmations[0].requestId, h.calls.confirmations[1].requestId);
   assert.equal(h.calls.refreshed, 1);
+});
+
+test('generated dishes show estimated macros on cards and assumptions after reload and opening detail', async () => {
+ const {generatedDraft, constraints: generatedConstraints, pantry}=await import('./helpers/generated-recipe.mjs');
+ const document=buildRecipe({draft:generatedDraft,constraints:generatedConstraints,id:randomUUID(),createdAt:'2026-12-03T00:00:00Z'});
+ const sourceRecipe=projectRecipe({document,pantry,asOfDate:'2026-12-03'});
+ const h=harness({sourceRecipe});
+ h.render(); await h.settle();
+ assert.match(text(h.render()),/Tortilla de patatas/);
+ assert.match(text(h.render()),/410.*kcal/);
+ assert.match(text(h.render()),/17.*g protein/);
+ assert.match(text(h.render()),/51.*g carbs/);
+ assert.match(text(h.render()),/16.*g fat/);
+ assert.match(text(h.render()),/AI estimate per serving/);
+ assert.ok(nodes(h.render()).some(node=>node.props?.['aria-label']==='General cooking inspiration, not a photograph of this dish'));
+ button(h.render(), "Let's make this").props.onClick(); await h.settle();
+ assert.match(text(h.render()),/Nutrition assumptions/);
+ assert.match(text(h.render()),/500 g potatoes/);
+ assert.match(text(h.render()),/Spanish/);
+ assert.match(text(h.render()),/without oil/);
 });

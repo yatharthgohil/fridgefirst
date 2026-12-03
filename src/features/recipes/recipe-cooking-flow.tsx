@@ -38,6 +38,7 @@ const initialConstraints: CookingConstraints = {
   equipment: ["knife", "board", "bowl", "fridge", "pot", "stovetop", "pan"],
 };
 const templateImages = {
+  generated: "https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1000&q=85",
   chickpea_salad:
     "https://images.unsplash.com/photo-1623428188474-b1d532c5e560?auto=format&fit=crop&w=1000&q=85",
   rice_bowl:
@@ -161,8 +162,8 @@ export function RecipeCookingFlow({
       generation.current = null;
       setNotice(
         result.recipes.length
-          ? "Fresh ideas, ranked for the food you have right now."
-          : "No recipes met every constraint. Try different equipment or more time. Allergies always remain a hard filter.",
+          ? "Recipes made entirely from your available pantry, ranked for what to use first."
+          : "No complete meals fit your current pantry quantities and preferences. Try fewer servings, more cooking time, or add ingredients for a fuller meal.",
       );
     });
   }
@@ -431,14 +432,13 @@ export function RecipeCookingFlow({
                   placeholder="For example, tomato, feta"
                 />
                 <small>
-                  Separate food names with commas. Unsupported exclusions need
-                  correction before generation.
+                  Separate any food names with commas.
                 </small>
               </label>
             </details>
             <div className="live-generate">
               <p>
-                Simple salads, rice bowls, and vegetable pasta.
+                Complete dishes inspired by what you have.
                 <br />
                 <small>
                   Matched to your quantities. Ranked by what needs using first.
@@ -515,8 +515,9 @@ export function RecipeCookingFlow({
                     backgroundImage: `url("${templateImages[recipe.draft.template]}")`,
                   }}
                   role="img"
-                  aria-label={`Serving inspiration for ${recipe.title}`}
+                  aria-label={recipe.draft.template === "generated" ? "General cooking inspiration, not a photograph of this dish" : `Serving inspiration for ${recipe.title}`}
                 >
+                  {recipe.draft.template === "generated" && <small className="live-image-caption">Cooking inspiration</small>}
                   <span>
                     {index === 0
                       ? "YOUR PANTRY PICK"
@@ -536,6 +537,7 @@ export function RecipeCookingFlow({
                   </div>
                   <h3>{recipe.title}</h3>
                   <p>{recipe.description}</p>
+                  <GeneratedDetails recipe={recipe} />
                   <div className="live-coverage">
                     <span
                       style={{
@@ -611,6 +613,7 @@ export function RecipeCookingFlow({
               </span>
             </div>
           </div>
+          <GeneratedDetails recipe={activeRecipe} detailed />
           {flow.kind === "review" ? (
             <div className="live-review">
               <h3>Review pantry deductions</h3>
@@ -833,4 +836,20 @@ function CookingPlan({ recipe }: { recipe: RecipeDocument }) {
       </ol>
     </div>
   );
+}
+
+function GeneratedDetails({recipe, detailed = false}: {recipe: RecipeDocument; detailed?: boolean}) {
+  if (recipe.draft.template !== "generated") return null;
+  const {cuisine, adaptation, nutrition} = recipe.draft;
+  return <div className="live-generated-details">
+    <p className="live-cuisine">{cuisine}{adaptation ? `. ${adaptation}` : ""}</p>
+    <div className="live-nutrition" aria-label="Estimated nutrition per serving">
+      <strong>{Math.round(nutrition.calories)} kcal</strong>
+      <span>{Math.round(nutrition.proteinG)} g protein</span>
+      <span>{Math.round(nutrition.carbsG)} g carbs</span>
+      <span>{Math.round(nutrition.fatG)} g fat</span>
+    </div>
+    <small>AI estimate per serving</small>
+    {detailed && <details><summary>Nutrition assumptions</summary><ul>{nutrition.assumptions.map((text, index) => <li key={index}>{text}</li>)}</ul></details>}
+  </div>;
 }

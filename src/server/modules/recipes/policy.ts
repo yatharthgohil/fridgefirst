@@ -8,6 +8,8 @@ import {
   deductionReviewSchema,
   type CookingConstraints,
   type RecipeDraft,
+  type CatalogRecipeDraft,
+  type GeneratedRecipeDraft,
   type RecipeDocument,
   type RankedRecipe,
   type DeductionReview,
@@ -154,7 +156,7 @@ type Template = {
   equipment: CookingConstraints["equipment"];
 };
 export const recipeTemplates: Readonly<
-  Record<RecipeDraft["template"], Template>
+  Record<CatalogRecipeDraft["template"], Template>
 > = {
   chickpea_salad: {
     title: "Chickpea salad",
@@ -189,7 +191,7 @@ export const recipeTemplates: Readonly<
 };
 const normalize = (name: string) =>
   name.trim().toLowerCase().replace(/\s+/g, " ");
-function identify(name: string): FoodId | undefined {
+export function identify(name: string): FoodId | undefined {
   const normalized = normalize(name);
   return foodIdSchema.options.find(
     (id) => id === normalized || foodCatalog[id].aliases.includes(normalized),
@@ -198,14 +200,10 @@ function identify(name: string): FoodId | undefined {
 
 export function parseRecipeConstraints(input: unknown): CookingConstraints {
   const constraints = cookingConstraintsSchema.parse(input);
-  if (constraints.excludedFoods.some((name) => identify(name) === undefined))
-    throw new Error(
-      "An exclusion is unsupported. Use an exact supported food name.",
-    );
   return constraints;
 }
 
-function renderTasks(draft: RecipeDraft): PlanTask[] {
+function renderTasks(draft: CatalogRecipeDraft): PlanTask[] {
   const template = recipeTemplates[draft.template];
   const list = (ids: readonly FoodId[]) =>
     draft.ingredients
@@ -333,6 +331,7 @@ export function buildRecipe({
   const constraints = parseRecipeConstraints(inputConstraints);
   if (draft.servings !== constraints.servings)
     throw new Error("Recipe servings must match the requested servings.");
+  if (draft.template === "generated") return buildGeneratedRecipe({draft, constraints, id, createdAt});
   const excluded = constraints.excludedFoods.map(identify);
   const template = recipeTemplates[draft.template];
   if (
@@ -390,6 +389,49 @@ export function buildRecipe({
   });
 }
 
+function buildGeneratedRecipe({draft, constraints, id, createdAt}: {
+  draft: GeneratedRecipeDraft; constraints: CookingConstraints; id: string; createdAt: string;
+}): RecipeDocument {
+  const refs = new Set(draft.ingredients.map((row) => row.foodId));
+  const used = new Set(draft.tasks.flatMap((task) => task.ingredientRefs));
+  if (draft.ingredients.some((row) => row.foodId !== row.pantryItemId) ||
+      [...used].some((ref) => !refs.has(ref)) || [...refs].some((ref) => !used.has(ref)))
+    throw new Error("Recipe tasks must use every listed ingredient and only declared ingredients.");
+  for (const row of draft.ingredients) {
+    const knownId = identify(row.name);
+    const known = knownId ? foodCatalog[knownId] : undefined;
+    const classification = known ? {
+      allergens: known.allergens, animal: known.animal, meatOrFish: false, uncertain: false,
+    } : row.classification;
+    const restricted = constraints.diets.length > 0 || constraints.allergies.length > 0;
+    const fishOrShellfish = classification.allergens.some((allergen) => allergen === "fish" || allergen === "shellfish");
+    const animalAllergen = fishOrShellfish || classification.allergens.some((allergen) => allergen === "milk" || allergen === "egg");
+    if ((!known && classification.uncertain && restricted) ||
+        constraints.excludedFoods.some((name) => normalize(name) === normalize(row.name) ||
+          (knownId !== undefined && identify(name) === knownId)) ||
+        constraints.allergies.some((allergen) => classification.allergens.includes(allergen)) ||
+        (constraints.diets.includes("vegan") && (classification.animal || classification.meatOrFish || animalAllergen)) ||
+        (constraints.diets.includes("vegetarian") && (classification.meatOrFish || fishOrShellfish)) ||
+        (constraints.diets.includes("dairy_free") && classification.allergens.includes("milk")) ||
+        (constraints.diets.includes("gluten_free") && classification.allergens.includes("wheat")))
+      throw new Error("Recipe violates a diet, allergy, or food exclusion, or its classification is uncertain.");
+  }
+  if (draft.tasks.some((task) => task.equipment.some((item) => !constraints.equipment.includes(item))))
+    throw new Error("Recipe requires unavailable equipment.");
+  return recipeDocumentSchema.parse({
+    id, schemaVersion: 1, title: draft.title, description: draft.description, constraints, draft,
+    ingredients: draft.ingredients,
+    timeline: buildPlan({
+      tasks: draft.tasks.map((task) => ({
+        id: task.id, instruction: task.instruction, durationSeconds: task.durationSeconds,
+        attention: task.attention, equipment: task.equipment, dependsOn: task.dependsOn,
+      })),
+      maxMinutes: constraints.maxMinutes,
+    }),
+    createdAt,
+  });
+}
+
 export function projectRecipe({
   document: input,
   pantry,
@@ -429,7 +471,9 @@ export function projectRecipe({
     const allocations: IngredientMatch["allocations"] = [];
     for (const item of available) {
       if (
-        identify(item.name) !== ingredient.foodId ||
+        ("pantryItemId" in ingredient
+          ? item.id !== ingredient.pantryItemId || normalize(item.name) !== normalize(ingredient.name)
+          : identify(item.name) !== ingredient.foodId) ||
         item.unit !== ingredient.unit
       )
         continue;
@@ -477,6 +521,41 @@ export function projectRecipe({
       score: 0.5 * urgency + 0.3 * coverage + 0.2 * timeFit,
     },
   });
+}
+
+export function availableRecipes({
+  documents,
+  pantry,
+  asOfDate,
+}: {
+  documents: readonly RecipeDocument[];
+  pantry: readonly PantryItem[];
+  asOfDate: string;
+}): RankedRecipe[] {
+  const today = calendarDateSchema.parse(asOfDate);
+  const priorityByItem = new Map<string, number>();
+  for (const item of pantry) {
+    if (item.status !== "active" || item.quantity <= 0) continue;
+    const urgency = expirationUrgency(item.expiration, today);
+    if (urgency.kind === "critical" || urgency.kind === "soon")
+      priorityByItem.set(item.id, urgency.daysRemaining);
+  }
+  return documents
+    .map((document) => projectRecipe({ document, pantry, asOfDate }))
+    .filter((recipe) => recipe.matches.every((match) => match.missingAmount === 0))
+    .map((recipe) => ({
+      recipe,
+      earliestDue: recipe.matches.reduce(
+        (earliest, match) => match.allocations.reduce(
+          (due, allocation) => Math.min(due, priorityByItem.get(allocation.itemId) ?? 5),
+          earliest,
+        ),
+        5,
+      ),
+    }))
+    .sort((a, b) => a.earliestDue - b.earliestDue ||
+      b.recipe.rank.score - a.recipe.rank.score || a.recipe.id.localeCompare(b.recipe.id))
+    .map(({ recipe }) => recipe);
 }
 
 export function buildDeductionReview({

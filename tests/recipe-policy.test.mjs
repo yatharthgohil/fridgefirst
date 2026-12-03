@@ -170,22 +170,11 @@ test("hard filters apply to all ingredients even with an empty pantry", () => {
   );
 });
 
-test("unsupported exclusions fail explicitly and known exact aliases exclude canonical foods", () => {
-  for (const name of [
-    "nuts",
-    "dairy",
-    "spicy food",
-    "tomato sauce",
-    "cooked_chickpeas",
-    " TOMATOES ",
-  ]) {
-    assert.throws(() =>
-      build({ constraints: { ...constraints, excludedFoods: [name] } }),
-    );
-  }
-  assert.doesNotThrow(() =>
-    build({ constraints: { ...constraints, excludedFoods: ["egg"] } }),
-  );
+test("arbitrary exclusions are accepted and known exact aliases exclude canonical foods", () => {
+  for (const name of ["nuts", "dairy", "spicy food", "tomato sauce"])
+    assert.doesNotThrow(() => build({ constraints: { ...constraints, excludedFoods: [name] } }));
+  for (const name of ["cooked_chickpeas", " TOMATOES "])
+    assert.throws(() => build({ constraints: { ...constraints, excludedFoods: [name] } }));
 });
 
 test("equipment and total wall time are hard constraints", () => {

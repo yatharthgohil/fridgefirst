@@ -112,12 +112,14 @@ export function explainExpiration(expiration: ExpirationResult, urgency: Urgency
   if (expiration.kind === "override") {
     lines.push("You set this date. FridgeFirst won't change it automatically.");
   } else {
-    const { foodName, storageLocation, days, sourceName, sourceUrl, assumptions } = expiration.provenance;
+    const { foodName, storageLocation, days } = expiration.provenance;
     lines.push(
       `Estimated as about ${plural(days, "day")} for ${foodName.toLowerCase()} stored in the ${storageLocation.toLowerCase()}, counted from the date it was added.`,
     );
-    lines.push(`Assumes: ${assumptions}`);
-    source = { name: sourceName, url: sourceUrl };
+    if (!("method" in expiration.provenance)) {
+      const { sourceName, sourceUrl } = expiration.provenance;
+      source = { name: sourceName, url: sourceUrl };
+    }
   }
 
   if (urgency.kind === "past_date") {

@@ -22,8 +22,11 @@ Open the same Supabase project used by the application. Existing pantry migratio
 
 1. `supabase/migrations/20261118002121_grocery_scans.sql`.
 2. `supabase/migrations/20261118042708_receipt_recognition.sql`.
+3. `supabase/migrations/20261203153745_ai_expiration_estimates.sql`.
 
 The first migration creates the private scan records, commands, and `grocery-scans` Storage bucket with its ownership policies. The second enables receipt scans and their bounded food-line evidence. Do not create a public bucket or add permissive policies as a workaround. In **Storage**, verify that `grocery-scans` exists and is private.
+
+The third migration stores automatic expiration estimates and keeps confirmation retries idempotent. Optional `EXPIRATION_MODEL` selects the text model for one batched estimate request per scan; its default is `gpt-5.4-nano`.
 
 If using a linked Supabase CLI migration workflow instead, apply the versioned migrations through that workflow. Do not apply the same migration manually and then run it again through the CLI without reconciling migration history.
 
@@ -46,8 +49,9 @@ For Vercel, add these settings in the project's environment variables for the in
 
 Run `npm run dev`, open `http://localhost:3000`, and sign in.
 
-1. Open the pantry's add-groceries action and select one clear JPEG, PNG, or WebP photo under 5 MiB and 16 megapixels. Export HEIC to JPEG first.
+1. Open the pantry's add-groceries action and select one clear JPEG, PNG, or WebP photo under 5 MiB and 64 megapixels. The server resizes supported photos to fit within 2048 × 2048 before recognition. Export HEIC to JPEG first.
 2. Wait for recognition. Check the suggested names, quantities, units, storage locations, and confidence labels. Fill in any blank quantities or units. Deselect unwanted or duplicate suggestions.
+   Quantities represent usable food contents when the label provides them. A 12-count egg carton becomes 12 items; two 500 g bags become 1000 g. Use **Enter package contents** in scan review or pantry add/edit to calculate a total from package count, amount per package, and contents unit. **Apply total** updates the form; **Confirm selected groceries** or **Save changes** persists it. Unknown package contents are not guessed.
 3. Choose estimated, unknown, or manually entered expiration for each selected item. Recognition never verifies freshness or food safety.
 4. Confirm the selected groceries. Refresh the page and verify they remain in the pantry with their real quantities and history.
 5. Use **Delete source photos** after confirmation. Verify the corresponding file is gone from the private bucket while the pantry items remain.

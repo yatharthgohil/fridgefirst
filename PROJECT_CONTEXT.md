@@ -9,7 +9,7 @@ We are building a fully functional application: authenticated accounts, private 
 - **Source:** `../FridgeFirst_Design_Doc.docx`, titled *FridgeFirst Design Document*. The source also calls the application the “Smart Pantry” system; this reference uses **FridgeFirst** as the project name.
 - **Prepared:** October 6, 2026.
 - **Purpose:** Keep product intent, scope, technical layers, and important implementation constraints together for future development work and conversations.
-- **Status:** Authenticated pantry and scan flows are integrated. Email and Google auth, password recovery, profile updates, constrained catalog or optional AI recipes, deterministic cooking timelines, persistent sessions, reviewed atomic deductions, reference administration, and privacy controls are implemented. Hosted migrations and real email, OAuth, AI, and account-deletion smoke checks remain separate deployment verification. See [the completion audit](docs/mvp-completion-audit.md).
+- **Status:** Authenticated pantry and scan flows are integrated. Email and Google auth, password recovery, profile updates, pantry-based AI dishes with estimated macros, deterministic cooking timelines, persistent sessions, reviewed atomic deductions, reference administration, and privacy controls are implemented. Hosted migrations, real email, OAuth, and account-deletion smoke checks remain separate deployment verification. See [recipe setup](docs/recipes-setup.md) and [the completion audit](docs/mvp-completion-audit.md).
 - **Source requirements:** The product behavior, selected stack, initial ranking weights, and quality targets below come from the design document unless explicitly labeled otherwise.
 - **Updated team decision:** Use one Next.js application with TypeScript and Tailwind CSS, deployed on Vercel. Next.js replaces the original Vite frontend setup and Express API; Supabase remains the data platform. This decision supersedes the source document’s Vercel/Render deployment split.
 - **Suggested implementation:** Sections labeled **Recommended** add practical detail. They are proposals, not decisions already made by the team.
@@ -145,7 +145,7 @@ The current architecture is a **modular monolith in one Next.js application**. I
 | Database | Supabase PostgreSQL | Persistent relational data, ownership policies, atomic inventory operations |
 | Authentication | Supabase Auth | Accounts, passwords, sessions, password recovery |
 | Image storage | Supabase Storage | Private pantry and grocery images with owner access policies |
-| AI integration | OpenAI Responses for scans and optional recipe drafts; reviewed recipe catalog by default | Structured image suggestions and recipe drafts constrained by pantry data |
+| AI integration | OpenAI Responses for scans and pantry-based dishes; legacy catalog is explicit opt-in | Structured image suggestions, pantry-linked recipe drafts, and estimated macros |
 | Deployment | Vercel for the Next.js application | One deployment for pages and server routes; Supabase hosts data, authentication, and images |
 
 ```mermaid
@@ -249,6 +249,8 @@ The weights are configurable and can be adjusted after usability feedback. The s
 6. Retain component scores so the interface can explain recommendations.
 
 Urgency should reflect ingredients actually used by the recipe, not the mere presence of an expiring item elsewhere in the pantry. Coverage should consider quantities as well as ingredient names. Required ingredients that are absent or insufficient must remain visible to the user.
+
+**Current implementation:** Generation explicitly prefers complete meals using meaningful portions of stock due within three days, followed by day four. Available recipes sort by their earliest actually allocated date in that window before the weighted score above. This prevents a quicker meal using long-life stock from outranking a suitable meal using urgent stock. Unknown dates receive no priority; past-date stock is excluded. Allergy, diet, quantity, equipment, and time constraints still apply.
 
 **Unresolved:** The team must choose shelf-life matching rules, the expiring-soon threshold, treatment of unknown dates and past estimated dates, and the exact urgency/coverage/time formulas. A missing expiration estimate must not silently imply that an item is fresh or safe.
 
@@ -438,10 +440,10 @@ Each stage should connect to real persisted behavior. Temporary mocks can help d
 
 ## 17. MVP choices and remaining verification
 
-The presentation MVP uses one Next.js application. It supports one JPEG, PNG, or WebP photo or receipt per scan. Private storage, sourced exact-name expiration matching, atomic inventory commands, and supported units are implemented. Recipe suggestions use reviewed chickpea salad, rice bowl, and vegetable pasta templates. They enforce constraints before ranking and use the source weights of urgency 50 percent, pantry coverage 30 percent, and time fit 20 percent. Matching uses exact unit tokens and never guesses package sizes.
+The presentation MVP uses one Next.js application. It supports one JPEG, PNG, or WebP photo or receipt per scan. Private storage, sourced exact-name expiration matching, atomic inventory commands, and supported units are implemented. Recipe generation creates recognizable dishes from arbitrary eligible pantry ingredients, with estimated macros per serving. Suggestions enforce complete pantry coverage, prioritize actual allocations due within four days, then use the source score weights of urgency 50 percent, pantry coverage 30 percent, and time fit 20 percent. Matching uses exact unit tokens. Package-size assumptions affect estimated nutrition only.
 
-The built-in recipe catalog is available without AI credentials. OpenAI draft generation is optional and passes the same server policy. This is an intentional presentation MVP simplification. Heating requires active attention; refrigerated waits can overlap independent preparation. Cleanup stays inside free attention windows. Timers and per-step progress are deferred.
+OpenAI generation is the default and requires an API key plus a recipe or scan model. The built-in three-template catalog remains an explicit opt-in and works without AI credentials. Generated cooking steps reserve active attention conservatively. Legacy catalog refrigerated waits can overlap independent preparation, with cleanup inside free attention windows. Timers and per-step progress are deferred.
 
-Profile changes persist through Supabase Auth. Display preferences remain in a cache scoped by authenticated user ID. Cross-device preference synchronization, nutrition, notification delivery, and wider recipe coverage are outside this completion pass. Reference administrators are assigned through a trusted database operation. Account deletion removes owned uploads, revokes refresh sessions, and deletes the Auth owner, with explicit retry states across service boundaries.
+Profile changes persist through Supabase Auth. Display preferences remain in a cache scoped by authenticated user ID. Cross-device preference synchronization, verified nutrition data, and notification delivery remain deferred. Current nutrition and unknown-food classifications are model estimates. Reference administrators are assigned through a trusted database operation. Account deletion removes owned uploads, revokes refresh sessions, and deletes the Auth owner, with explicit retry states across service boundaries.
 
 Implementation and setup details live in [cooking setup](docs/cooking-setup.md), [account setup](docs/account-setup.md), [reference administration](docs/reference-administration.md), and [the completion audit](docs/mvp-completion-audit.md). Apply migrations and configure hosted services before presenting the live environment. Real email delivery, OAuth, provider responses, hosted data access, account deletion, browser compatibility, and production performance still need their own evidence.

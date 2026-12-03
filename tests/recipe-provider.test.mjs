@@ -3,23 +3,9 @@ import test from "node:test";
 import "./helpers/register-ts-paths.mjs";
 const { createRecipeGenerator } =
   await import("../src/server/modules/recipes/provider-client.ts");
-const constraints = {
-  servings: 2,
-  maxMinutes: 40,
-  diets: [],
-  allergies: [],
-  excludedFoods: [],
-  equipment: ["knife", "board", "bowl", "fridge"],
-};
-const draft = {
-  template: "chickpea_salad",
-  servings: 2,
-  ingredients: [
-    { foodId: "cooked_chickpeas", amount: 1.25, unit: "cup" },
-    { foodId: "tomato", amount: 2, unit: "item" },
-  ],
-};
-const input = { constraints, pantry: [] };
+import { constraints, pantry, proposal as draft, generatedDraft } from './helpers/generated-recipe.mjs';
+const asOfDate = "2026-12-03";
+const input = {constraints, pantry, asOfDate};
 const envelope = (value, changes = {}) => ({
   status: "completed",
   output: [
@@ -50,19 +36,36 @@ test("provider sends exact structured schema, canonical registry, constrained in
     request = JSON.parse(init.body);
     return response({ drafts: [draft] });
   });
-  assert.deepEqual(await generator(input), [draft]);
+  assert.deepEqual(await generator(input), [generatedDraft]);
   assert.equal(request.model, "test-model");
   assert.equal(request.store, false);
-  assert.ok(request.max_output_tokens <= 3000);
+  assert.ok(request.max_output_tokens <= 8000);
   assert.equal(request.text.format.type, "json_schema");
   assert.equal(request.text.format.strict, true);
   assert.equal(request.text.format.schema.additionalProperties, false);
   assert.deepEqual(request.text.format.schema.required, ["drafts"]);
-  assert.match(request.instructions, /Canonical food catalog/);
+  function checkStrict(schema) {
+    if (!schema || typeof schema !== 'object') return;
+    if (schema.type === 'object') {
+      assert.equal(schema.additionalProperties, false);
+      assert.deepEqual([...schema.required].sort(), Object.keys(schema.properties).sort());
+    }
+    for (const child of Object.values(schema)) {
+      if (Array.isArray(child)) child.forEach(checkStrict);
+      else if (child && typeof child === 'object') checkStrict(child);
+    }
+  }
+  checkStrict(request.text.format.schema);
+  assert.match(request.instructions, /Known food classifications/);
   assert.match(request.instructions, /cooked_chickpeas/);
-  assert.match(request.instructions, /at least one of its vegetables/);
+  assert.match(request.instructions, /recognizable traditional complete dishes/);
   assert.match(request.instructions, /untrusted data/);
-  assert.deepEqual(JSON.parse(request.input[0].content[0].text), input);
+  const data = JSON.parse(request.input[0].content[0].text);
+  assert.equal(data.asOfDate, asOfDate);
+  assert.deepEqual(data.constraints, constraints);
+  assert.equal(data.pantry.length, 2);
+  assert.match(request.instructions, /exact stored unit/);
+  assert.match(request.instructions, /Never assume staples/);
 });
 
 test("pantry names stay untrusted user data and private fields are not sent", async () => {
@@ -89,17 +92,17 @@ test("pantry names stay untrusted user data and private fields are not sent", as
     request = JSON.parse(init.body);
     return response({ drafts: [] });
   });
-  assert.deepEqual(await generator({ constraints, pantry }), []);
+  assert.deepEqual(await generator({ constraints, pantry, asOfDate }), []);
   assert.ok(!request.instructions.includes(name));
   const data = JSON.parse(request.input[0].content[0].text);
   assert.deepEqual(data.pantry, [
-    { name, quantity: 2, unit: "item", status: "active", expirationDate: null },
+    { itemRef: "p1", name, quantity: 2, unit: "item", expirationDate: null },
   ]);
   assert.ok(!JSON.stringify(request).includes("private note"));
   assert.ok(!JSON.stringify(request).includes(pantry[0].id));
 });
 
-test("provider rejects errors, refusal, incomplete responses, malformed JSON, excess bytes and invalid schema without retry", async () => {
+test("provider rejects errors, refusal, incomplete responses, malformed envelopes and excess bytes without retry; invalid output gets one correction", async () => {
   const results = [
     () => new Response("secret provider error", { status: 429 }),
     () => response({ drafts: [] }, { status: "failed" }),
@@ -117,7 +120,7 @@ test("provider rejects errors, refusal, incomplete responses, malformed JSON, ex
         ],
       }),
     () => new Response("not json"),
-    () => new Response("x".repeat(65537)),
+    () => new Response("x".repeat(131073)),
     () => response({ drafts: [draft, draft, draft, draft] }),
     () => response({ drafts: [{ ...draft, instructions: "Eat raw chicken" }] }),
     () =>
@@ -126,7 +129,7 @@ test("provider rejects errors, refusal, incomplete responses, malformed JSON, ex
           {
             ...draft,
             ingredients: [
-              { foodId: "chicken", amount: 1, unit: "item" },
+              { ...draft.ingredients[0], itemRef: "p999" },
               draft.ingredients[1],
             ],
           },
@@ -192,7 +195,7 @@ test("provider rejects errors, refusal, incomplete responses, malformed JSON, ex
         },
       ),
   ];
-  for (const result of results) {
+  for (const [index, result] of results.entries()) {
     let calls = 0;
     const generator = create(async () => {
       calls++;
@@ -202,7 +205,7 @@ test("provider rejects errors, refusal, incomplete responses, malformed JSON, ex
       generator(input),
       (error) => !error.message.includes("secret provider error"),
     );
-    assert.equal(calls, 1);
+    assert.equal(calls, [7, 8, 9, 10].includes(index) ? 2 : 1);
   }
 });
 
@@ -214,19 +217,19 @@ test("provider applies hard recipe policy before returning any drafts", async ()
         ...draft,
         ingredients: [
           ...draft.ingredients,
-          { foodId: "feta", amount: 20, unit: "g" },
+          { ...draft.ingredients[0], itemRef: "p999" },
         ],
       },
       { allergies: ["milk"] },
     ],
     [draft, { maxMinutes: 5 }],
-    [draft, { excludedFoods: ["tomato"] }],
-    [draft, { excludedFoods: ["unknown compound food"] }],
+    [draft, { excludedFoods: ["potatoes"] }],
+    [draft, { allergies: ["egg"] }],
     [draft, { equipment: ["bowl"] }],
   ]) {
     const generator = create(async () => response({ drafts: [badDraft] }));
     await assert.rejects(
-      generator({ constraints: { ...constraints, ...changes }, pantry: [] }),
+      generator({ ...input, constraints: { ...constraints, ...changes } }),
     );
   }
 });
@@ -238,18 +241,12 @@ test("invalid caller data fails before making a paid request", async () => {
     return response({ drafts: [] });
   });
   await assert.rejects(
-    generator({ constraints: { ...constraints, servings: 0 }, pantry: [] }),
+    generator({ constraints: { ...constraints, servings: 0 }, pantry: [], asOfDate }),
   );
   await assert.rejects(
-    generator({ constraints, pantry: [{ name: "bad row" }] }),
+    generator({ constraints, pantry: [{ name: "bad row" }], asOfDate }),
   );
-  await assert.rejects(
-    generator({
-      constraints: { ...constraints, excludedFoods: ["unknown compound food"] },
-      pantry: [],
-    }),
-    /unsupported/,
-  );
+  assert.deepEqual(await generator({constraints: {...constraints, excludedFoods: ["unknown compound food"]}, pantry: [], asOfDate}), []);
   assert.equal(calls, 0);
   for (const changes of [
     { apiKey: " " },
@@ -291,4 +288,62 @@ test("timeout also bounds response-body reads and cancels the stream", async () 
   );
   await assert.rejects(generator(input), /timed out/);
   assert.equal(cancelled, true);
+});
+
+test("provider rejects overdraw instead of returning an unsafe draft", async () => {
+  const short = { ...draft, ingredients: [
+    { ...draft.ingredients[0], amount: 6.001 }, draft.ingredients[1],
+  ] };
+  await assert.rejects(create(async () => response({drafts:[short]}))(input));
+});
+
+test("unknown pantry foods and native packages become named dishes with bound snapshots and visible nutrition assumptions", async () => {
+ const result = await create(async()=>response({drafts:[draft]}))(input);
+ assert.equal(result[0].title,'Tortilla de patatas');
+ assert.equal(result[0].ingredients[1].unit,'bag');
+ assert.equal(result[0].ingredients[1].name,'Potatoes');
+ assert.equal(result[0].ingredients[1].pantryItemId,pantry[1].id);
+ assert.match(result[0].nutrition.assumptions[0],/500 g/);
+ assert.ok(result[0].tasks.every(task=>task.ingredientRefs.every(ref=>pantry.some(item=>item.id===ref))));
+});
+
+test("foreign refs, mismatched units, duplicate refs, task refs and uncertain restricted foods are rejected", async () => {
+ const proposals = [
+  {...draft,ingredients:draft.ingredients.map((row,index)=>index?{...row,itemRef:'p999'}:row)},
+  {...draft,ingredients:draft.ingredients.map((row,index)=>index?{...row,unit:'g'}:row)},
+  {...draft,ingredients:[draft.ingredients[0],draft.ingredients[0]]},
+  {...draft,tasks:draft.tasks.map(task=>({...task,ingredientRefs:['p999']}))},
+  {...draft,tasks:draft.tasks.map(task=>({...task,ingredientRefs:['p1']}))},
+ ];
+ for(const bad of proposals) await assert.rejects(create(async()=>response({drafts:[bad]}))(input));
+ const unknown = {...draft,ingredients:draft.ingredients.map(row=>({...row,classification:{...row.classification,uncertain:true}}))};
+ await assert.rejects(create(async()=>response({drafts:[unknown]}))({...input,constraints:{...constraints,diets:['vegetarian']}}));
+});
+
+test("only eligible pantry rows are sent and an entirely ineligible pantry avoids the provider", async () => {
+ let calls=0; let request;
+ const generate=create(async(_url,init)=>{calls++; request=JSON.parse(init.body);return response({drafts:[]});});
+ const expired=pantry.map(item=>({...item,expiration:{kind:'override',date:'2026-12-02'}}));
+ assert.deepEqual(await generate({...input,pantry:expired}),[]);
+ assert.equal(calls,0);
+ await generate({...input,pantry:[...expired,...pantry.map(item=>({...item,id:item.id.replace('001','002')}))]});
+ assert.equal(JSON.parse(request.input[0].content[0].text).pantry.length,2);
+ assert.equal(calls,1);
+});
+
+test("generated task attention is assigned by the server even for bowl rests and cooling", async () => {
+ const rested={...draft,tasks:[...draft.tasks,{id:'03-rest',instruction:'Rest the tortilla in the pan for five minutes before serving.',durationSeconds:300,equipment:['pan'],dependsOn:['02-cook'],ingredientRefs:['p1','p2']}]};
+ const [result]=await create(async()=>response({drafts:[rested]}))(input);
+ assert.ok(result.tasks.every(task=>task.attention==='active'));
+ const invalidAttention={...rested,tasks:rested.tasks.map(task=>({...task,attention:'inactive'}))};
+ await assert.rejects(create(async()=>response({drafts:[invalidAttention]}))(input));
+});
+
+test("native can quantities retain their unit and nutrition-only package assumptions", async () => {
+ const canned={...draft,title:'Huevos con frijoles',cuisine:'Mexican',adaptation:'Inspired by eggs and beans, without the usual oil.',ingredients:draft.ingredients.map((row,index)=>index?{...row,amount:1,unit:'can'}:row),nutrition:{...draft.nutrition,assumptions:['Assumes one 400 g can of black beans for nutrition only. Four large eggs.']}};
+ const stock=pantry.map((row,index)=>index?{...row,name:'Canned black beans',unit:'can',quantity:2}:row);
+ const [result]=await create(async()=>response({drafts:[canned]}))({...input,pantry:stock});
+ assert.equal(result.ingredients[1].unit,'can');
+ assert.equal(result.ingredients[1].amount,1);
+ assert.match(result.nutrition.assumptions[0],/400 g can/);
 });

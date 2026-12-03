@@ -12,7 +12,7 @@ import {
 } from "@/contracts/cooking";
 import { ApiError, rpcResult, validationError } from "@/server/api/protocol";
 import { listPantry } from "@/server/modules/pantry/service";
-import { buildRecipe, projectRecipe, parseRecipeConstraints } from "./policy";
+import { availableRecipes, buildRecipe, projectRecipe, parseRecipeConstraints } from "./policy";
 import { generateDrafts } from "./provider";
 
 const documentsSchema = z.strictObject({
@@ -50,7 +50,7 @@ export async function generateRecipes(request: GenerateRecipesRequest) {
     parseRecipeConstraints(request.constraints);
   } catch {
     throw validationError(
-      "Check your constraints. Food exclusions must use supported ingredient names.",
+      "Check your recipe preferences and food exclusions.",
     );
   }
   const { items: pantry, asOfDate } = await listPantry();
@@ -70,6 +70,7 @@ export async function generateRecipes(request: GenerateRecipesRequest) {
         drafts: await generateDrafts({
           constraints: request.constraints,
           pantry,
+          asOfDate,
         }),
       });
       documents = drafts.map((draft) =>
@@ -82,6 +83,10 @@ export async function generateRecipes(request: GenerateRecipesRequest) {
           }),
         ),
       );
+      const eligibleIds = new Set(
+        availableRecipes({ documents, pantry, asOfDate }).map((recipe) => recipe.id),
+      );
+      documents = documents.filter((document) => eligibleIds.has(document.id));
       const saved = await client.rpc("recipe_generation", {
         p_action: "finish",
         p_request: {
@@ -115,9 +120,7 @@ export async function generateRecipes(request: GenerateRecipesRequest) {
     }
   }
   return recipeListSchema.parse({
-    recipes: documents
-      .map((document) => projectRecipe({ document, pantry, asOfDate }))
-      .sort((a, b) => b.rank.score - a.rank.score || a.id.localeCompare(b.id)),
+    recipes: availableRecipes({ documents, pantry, asOfDate }),
   });
 }
 
@@ -128,15 +131,11 @@ export async function listRecipes(limit: number) {
   const { documents } = rpcResult(data, documentsSchema);
   const { items: pantry, asOfDate } = await listPantry();
   return recipeListSchema.parse({
-    recipes: documents
-      .map((saved) =>
-        projectRecipe({
-          document: rebuildRecipeDocument(saved),
-          pantry,
-          asOfDate,
-        }),
-      )
-      .sort((a, b) => b.rank.score - a.rank.score || a.id.localeCompare(b.id)),
+    recipes: availableRecipes({
+      documents: documents.map(rebuildRecipeDocument),
+      pantry,
+      asOfDate,
+    }),
   });
 }
 

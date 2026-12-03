@@ -34,6 +34,7 @@ function mountModal(file, exportName, props) {
       if (specifier === "@/components") return { Modal: "Modal", Button: "Button", Icon: "Icon" };
       if (specifier === "./pantry-form-core") return core;
       if (specifier === "./pantry-api") return { PantryApiError };
+      if (specifier === "./package-quantity-editor") return { PackageQuantityEditor: "PackageQuantityEditor" };
       if (specifier === "./types") return { formatUnit: (unit) => unit, isAttentionItem: () => false };
       if (specifier === "./pantry-filters") return filters;
       if (specifier === "next/navigation") return { useRouter: () => ({ push() {} }) };

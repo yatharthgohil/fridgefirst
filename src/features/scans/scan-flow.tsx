@@ -12,6 +12,7 @@ import {
 } from "@/contracts/scans";
 import { createClient } from "@/lib/supabase/client";
 import { createHttpScanApi, type ScanApi } from "./scan-api";
+import { PackageQuantityEditor } from "../pantry/package-quantity-editor";
 import {
   buildScanConfirmation,
   createScanDrafts,
@@ -291,7 +292,7 @@ export function ScanFlow({
                     : "Choose a grocery photo"}
                 </strong>
                 <span>
-                  One JPEG, PNG, or WebP image, up to 5 MiB. Export HEIC as JPEG
+                  One JPEG, PNG, or WebP image, up to 5 MiB and 64 megapixels. Export HEIC as JPEG
                   first.
                 </span>
               </label>
@@ -314,7 +315,7 @@ export function ScanFlow({
           )}
           <div className="detected-list">
             {drafts.map((draft) => (
-              <fieldset key={draft.proposal.id} className="scan-review-fields">
+              <fieldset key={draft.proposal.id} className="scan-review-fields" disabled={busy}>
                 <legend>
                   <label>
                     <input
@@ -386,6 +387,13 @@ export function ScanFlow({
                     ))}
                   </select>
                 </label>
+                <p>Quantity is the usable food remaining. For 12 eggs, enter 12 and choose item.</p>
+                <PackageQuantityEditor
+                  disabled={busy}
+                  onApply={({ quantity, unit }) => {
+                    if (!running.current) updateDraft(draft.proposal.id, { quantity, unit });
+                  }}
+                />
                 <label>
                   Storage
                   <select

@@ -6,11 +6,22 @@ export const expirationIntentSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("override"), date: calendarDateSchema }),
   z.strictObject({ kind: z.literal("unknown") }),
 ]);
-export const expirationProvenanceSchema = z.strictObject({
+export const aiExpirationSuggestionSchema = z.strictObject({
+  days: z.number().int().min(1).max(3650),
+  model: z.string().trim().min(1).max(100),
+});
+const referenceExpirationProvenanceSchema = z.strictObject({
   referenceId: z.uuid(), foodName: z.string().min(1), storageLocation: storageLocationSchema,
   days: z.number().int().positive().max(36500), sourceName: z.string().min(1),
   sourceUrl: z.url(), sourceAccessedOn: calendarDateSchema, assumptions: z.string().min(1),
 });
+export const expirationProvenanceSchema = z.union([
+  referenceExpirationProvenanceSchema,
+  aiExpirationSuggestionSchema.extend({
+    method: z.literal("ai"), foodName: z.string().min(1).max(200),
+    storageLocation: storageLocationSchema,
+  }),
+]);
 export const expirationResultSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("estimate"), date: calendarDateSchema, provenance: expirationProvenanceSchema }),
   z.strictObject({ kind: z.literal("override"), date: calendarDateSchema }),

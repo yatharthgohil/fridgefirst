@@ -15,6 +15,7 @@ import {
 import type { PantryFormErrors, PantryFormValues, PantryItem } from "./types";
 import { formatUnit } from "./types";
 import "./pantry-forms.css";
+import { PackageQuantityEditor } from "./package-quantity-editor";
 
 export interface PantryFormModalProps {
   isOpen: boolean;
@@ -80,6 +81,7 @@ function PantryFormModalBody({
   const [isReloading, setIsReloading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isConflict, setIsConflict] = useState(false);
+  const [packageEditorVersion, setPackageEditorVersion] = useState(0);
   const isBusy = isSubmitting || isReloading;
 
   const handleFieldChange = <K extends keyof PantryFormValues>(field: K, val: PantryFormValues[K]) => {
@@ -108,6 +110,7 @@ function PantryFormModalBody({
         setIsConflict(false);
         setSubmitError(null);
         setErrors({});
+        setPackageEditorVersion((version) => version + 1);
       }
     } catch (err: unknown) {
       setSubmitError(err instanceof Error ? err.message : "Could not reload item. Please try again.");
@@ -291,6 +294,21 @@ function PantryFormModalBody({
                   {errors.unit}
                 </p>
               )}
+            </div>
+
+            <div className="full-span">
+              <p>Quantity is the usable food remaining. For 12 eggs, enter 12 and choose item.</p>
+              <PackageQuantityEditor
+                key={packageEditorVersion}
+                disabled={isBusy}
+                onApply={({ quantity, unit }) => {
+                  if (isBusy) return;
+                  setValues((previous) => ({ ...previous, quantity, unit }));
+                  setErrors((previous) => ({ ...previous, quantity: undefined, unit: undefined }));
+                  setSubmitError(null);
+                  setIsConflict(false);
+                }}
+              />
             </div>
 
             {/* Storage Location */}
